@@ -1,0 +1,10 @@
+[project]
+name = "iotshield"
+version = "1.0.0"
+description = "Lightweight intrusion detection for IoT networks, benchmarked on CICIoT2023"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::sklearn.exceptions.ConvergenceWarning"]

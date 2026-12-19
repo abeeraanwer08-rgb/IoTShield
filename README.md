@@ -1,0 +1,140 @@
+# IoTShield
+
+A lightweight intrusion detector for IoT networks, benchmarked on CICIoT2023, with a
+Streamlit app. It compares Gaussian Naive Bayes, a decision tree (plus a pruned
+one), a random forest (plus a small one) and an MLP on **accuracy, size, speed and
+memory**, and ships the best model that fits an edge budget of 100 KB and 1 ms.
+
+![architecture](docs/architecture.png)
+
+## What the experiments found
+
+Measured on a 150,000-row stratified sample, 5 seeded splits, mean ± std
+(full tables: [docs/results_tables.md](docs/results_tables.md), write-up:
+[docs/WRITEUP.md](docs/WRITEUP.md)).
+
+| | **Default: small random forest** | Pruned decision tree | Full random forest |
+|---|---|---|---|
+| Size (compressed pipeline) | **74.2 KB** | 22.7 KB | 36,241 KB |
+| Median latency per flow | **0.337 ms** (p95 0.386) | 0.097 ms | 4.295 ms |
+| 8-class macro-F1 | **87.77 ± 0.12 %** | 87.60 ± 0.22 % | 87.12 ± 0.26 % |
+| 8-class accuracy | 92.70 ± 0.06 % | 92.52 ± 0.17 % | 92.78 ± 0.11 % |
+| Benign flows flagged (FPR) | 8.69 ± 0.16 % | 9.36 ± 0.47 % | 7.79 ± 0.34 % |
+
+**The pitch line is half true.** The model is under 100 KB and answers in under 1 ms,
+and it detects the high-volume attacks at the 99 % level: recall is **99.8 %** for
+DDoS, 99.8 % for DoS and 99.8 % for Mirai. It does **not** detect everything at that
+level: macro-F1 is 87.8 %, recall is 57.7 % for Web attacks, 57.5 % for brute force,
+88.0 % for reconnaissance and 86.3 % for spoofing, and 8.7 % of benign flows raise a
+false alarm. Three further caveats are in the write-up and matter before anyone
+relies on these numbers:
+
+1. **IAT carries the result.** One feature, inter-arrival time, takes three near-constant
+   values that line up with the traffic groups. Removing it drops 8-class macro-F1 from
+   87.8 % to 66.9 % and roughly doubles the false-alarm rate. It may be a capture
+   artefact; the cause was not verified. A "no IAT" model is shipped for comparison.
+2. **Accuracy depends on the class mix.** On the natural mix, where DDoS is 74 % of
+   rows, accuracy is 99.5 % but the false-alarm rate is still 11.5 % (checked on a
+   separate sample, see the write-up). A "99 % accuracy" headline mostly measures the
+   floods.
+3. **Speed was measured on a cloud x86-64 CPU with scikit-learn, single-threaded.**
+   Nothing was run on gateway hardware, and the Python runtime is far larger than the model.
+
+## Quick start
+
+**Windows:** double-click `run.bat` (or run it in a terminal). It creates a virtual
+environment, installs `requirements.txt` and opens the app at
+<http://localhost:8501>.
+
+```bash
+./run.sh            # Linux / macOS: same thing
+./run.sh test       # run the test suite
+./run.sh rebuild    # download data and redo everything (about 1 hour on 4 cores)
+```
+
+By hand:
+
+```bash
+pip install -r requirements.txt
+streamlit run app/streamlit_app.py
+python -m pytest
+```
+
+The repository ships the trained models (`models/`, 0.5 MB), the benchmark results
+(`results/*.csv|json`), the figures and a 3,001-flow held-out demo file, so the app
+and the tests run without downloading the dataset. The 500 MB data download is only
+needed to redo the experiments.
+
+## The app
+
+| Page | What it does |
+|---|---|
+| Dashboard | Flows scored, threats flagged, threat share, attack mix, recent alerts |
+| Single prediction | Normal / malicious / random held-out sample, editable values, verdict, attack class, threat score, confidence, latency |
+| Bulk CSV | Validates columns and types, scores the file, highlights threats, downloads results |
+| Traffic replay | Plays held-out recorded flows through the detector at 1–500 flows/s with live alerts |
+| Model comparison | Accuracy against size and latency, full metric tables, per-class recall, confusion matrices |
+| Explainability | Top contributing features, decision path through the tree, global importance |
+| Logs | Every prediction in SQLite, searchable by text, verdict, class, source and date; CSV export |
+
+The sidebar switches between the shipped detectors (default marked ★).
+
+## Repository layout
+
+```
+iotshield/            library
+  data.py             DataLoader      download, stream, clean, stratified sample, splits
+  preprocessing.py    Preprocessor    median imputation + none / log / quantile scaling
+  features.py         FeatureSelector mutual-information top-k (optional exclusions)
+  models.py           ModelTrainer    six models, pipeline assembly, light tuning
+  evaluation.py       Evaluator       metrics, FPR, ROC, mean ± std
+  profiling.py        Profiler        size, latency, throughput, RAM
+  detector.py         Detector        load bundle, validate input, predict, explain
+  explain.py          exact path decomposition for trees, occlusion for others
+  logger.py           Logger          SQLite prediction history
+app/                  Streamlit app (streamlit_app.py + views/)
+scripts/              prepare_data, run_experiments, train_final, make_figures,
+                      make_tables, external_check
+tests/                54 tests (pytest)
+models/               shipped joblib bundles + registry.json
+results/              benchmark outputs (runs, summary, profile, tuning, ROC, MI)
+docs/                 WRITEUP.md, architecture.svg/.png, figures/, results_tables.md
+data/README.md        data source, sampling and split definitions
+```
+
+The fitted pipeline (selector, preprocessor, model, metadata) is saved with joblib.
+
+## Reproducing the experiments
+
+```bash
+python scripts/prepare_data.py      # sample, 5 splits, demo holdout      (~1 min + download)
+python scripts/run_experiments.py   # 2 tasks x 2 feature variants x 4 feature sets
+                                    # x 6 models x 5 splits + profiling   (~25 min, 4 cores)
+python scripts/train_final.py       # export shipped models, pick the default
+python scripts/make_figures.py      # docs/figures/
+python scripts/make_tables.py       # docs/results_tables.md
+```
+
+Seeds are fixed (splits 0–4, sample seed 42), so reruns reproduce the accuracy
+numbers; timings vary with the machine.
+
+## Data
+
+The experiments use a public mirror of the original 46-feature CICIoT2023 release that
+holds **7.85 M of the 46.7 M records** (about 16.8 %), not the full release. All 34
+labels are present. Details, the sampling plan and the class table are in
+[data/README.md](data/README.md). CICIoT2023: Neto et al., *Sensors* 23(13):5941, 2023,
+Canadian Institute for Cybersecurity, University of New Brunswick.
+
+## Limitations
+
+- Rows are split at random, so flows from the same capture session fall on both sides of
+  every split. This probably flatters all models; no session-level split was possible
+  because the CSVs carry no session identifier.
+- The sample is balanced across classes (8 classes, 150k rows), so overall accuracy is
+  not what a real network would see. Per-class recall and benign FPR are the numbers to trust.
+- Web (3,982 rows) and brute force (2,058 rows) are small classes: their recalls are
+  noisy across attack types and weakest overall.
+- RAM is the Python heap held by the loaded model, not the process footprint.
+- The two lightweight models were tuned on split 0's training rows and reused on the
+  other splits, a mild reuse of split 0 data for two hyperparameters.
