@@ -1,0 +1,13 @@
+# Tested with Python 3.13 and the versions in the comments; the lower bounds are
+# the oldest releases that have every API the project uses.
+numpy>=2.0            # 2.5.3
+pandas>=2.2           # 3.0.5
+scipy>=1.11           # 1.18.1
+scikit-learn>=1.5     # 1.10.0
+joblib>=1.4           # 1.6.0
+pyarrow>=14           # 26.0.1
+psutil>=5.9           # 7.2.2
+matplotlib>=3.8       # 3.11.2
+altair>=5.0           # 6.4.0
+streamlit>=1.50       # 1.68.0
+pytest>=8.0           # 9.1.1
