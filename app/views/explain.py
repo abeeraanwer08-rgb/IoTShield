@@ -9,8 +9,8 @@ import common
 det = common.detector()
 common.ensure_record()
 
-st.title("Explainability")
-st.caption(f"Why **{common.model_label(det)}** decided what it did.")
+common.page_header("Explainability", f"Why **{common.model_label(det)}** decided what it did.",
+                   "trend")
 
 b1, b2, b3, _ = st.columns([1, 1, 1, 2])
 if b1.button("Normal sample", icon=":material/check_circle:", width="stretch"):
@@ -29,14 +29,14 @@ st.caption(f"Explaining: {st.session_state.get('record_source')} (shared with th
            + (f" · true class **{truth}**" if truth else ""))
 common.verdict_block(pred.verdict, pred.attack_class, pred.threat_score)
 
-left, right = st.columns(2, gap="large")
-with left:
-    st.subheader("Top contributing features")
+left, right = st.columns(2, gap="medium")
+with left, common.card("contrib"):
+    common.card_title("Top contributing features", "What pushed this verdict up or down", "bars")
     top = ex["contributions"].head(10).copy()
     top["direction"] = top["contribution"].map(lambda v: f"raises P({ex['predicted_class']})"
                                                if v >= 0 else f"lowers P({ex['predicted_class']})")
     top["value_txt"] = top["value"].map(lambda v: f"{v:.6g}")
-    chart = alt.Chart(top).mark_bar(height=16, cornerRadiusEnd=4).encode(
+    chart = alt.Chart(top).mark_bar(height=20, cornerRadiusEnd=5).encode(
         y=alt.Y("feature:N", sort=None, title=None, axis=alt.Axis(labelOverlap=False)),
         x=alt.X("contribution:Q", title=f"Contribution to P({ex['predicted_class']})"),
         color=alt.Color("direction:N", scale=alt.Scale(
@@ -44,7 +44,7 @@ with left:
             range=[common.POSITIVE, common.NEGATIVE]), legend=alt.Legend(orient="bottom", title=None)),
         tooltip=["feature", alt.Tooltip("value_txt:N", title="value"),
                  alt.Tooltip("contribution:Q", format="+.4f")])
-    st.altair_chart(common.style(chart.properties(height=26 * len(top) + 20)), width="stretch")
+    st.altair_chart(common.style(chart.properties(height=36 * len(top) + 120)), width="stretch")
     if ex["bias"] is not None:
         st.caption(f"Method: {ex['method']}. Start from the training prior "
                    f"P({ex['predicted_class']}) = {ex['bias']:.3f}; adding every feature's "
@@ -57,8 +57,8 @@ with left:
                  column_config={"value": st.column_config.NumberColumn(format="%.6g"),
                                 "contribution": st.column_config.NumberColumn(format="%+.4f")})
 
-with right:
-    st.subheader("Decision path")
+with right, common.card("path"):
+    common.card_title("Decision path", "The rules one tree applied to this flow", "layers")
     if ex["path"] is None and not det.is_tree_model:
         st.info("This model is not a tree, so it has no decision path. Pick a decision tree or "
                 "forest in the sidebar to see the rules.")
@@ -73,22 +73,28 @@ with right:
         path = pd.DataFrame(ex_path)
         steps = path[path["rule"] != "leaf"]
         leaf = path.iloc[-1]
-        for _, s in steps.iterrows():
-            st.markdown(f"`{int(s.depth):>2}` **{s.rule}**  \n"
-                        f"<span style='color:#666'>flow value {s.value:.6g} · "
-                        f"{int(s.samples):,} training flows reach this node "
-                        f"({s.majority} {100 * s.majority_share:.0f} %)</span>",
-                        unsafe_allow_html=True)
-        st.markdown(f"**Leaf:** {int(leaf.samples):,} training flows, "
-                    f"{100 * leaf.majority_share:.1f} % **{leaf.majority}**")
+        html_steps = "".join(
+            f"<div class='step'><div class='n'>{int(s.depth)}</div><div>"
+            f"<div class='r'>{common.html.escape(str(s.rule))}</div>"
+            f"<div class='d'>flow value {s.value:.6g} · {int(s.samples):,} training flows reach "
+            f"this node ({common.html.escape(str(s.majority))} {100 * s.majority_share:.0f} %)</div>"
+            "</div></div>" for _, s in steps.iterrows())
+        html_steps += (f"<div class='step leaf'><div class='n'>✓</div><div><div class='r'>Leaf</div>"
+                       f"<div class='d'>{int(leaf.samples):,} training flows, "
+                       f"{100 * leaf.majority_share:.1f} % <b>{common.html.escape(str(leaf.majority))}"
+                       "</b></div></div></div>")
+        common.render(html_steps)
 
-st.subheader("Global feature importance")
 imp = det.global_importance().head(15)
-bars = alt.Chart(imp).mark_bar(color=common.SERIES, height=14, cornerRadiusEnd=4).encode(
+imp_card = common.card("global")
+imp_card.__enter__()
+common.card_title("Global feature importance", "Which features matter most across all flows", "layers")
+bars = alt.Chart(imp).mark_bar(color=common.SERIES, height=18, cornerRadiusEnd=5).encode(
     y=alt.Y("feature:N", sort=None, title=None, axis=alt.Axis(labelOverlap=False)),
     x=alt.X("importance:Q", title=imp["kind"].iloc[0].capitalize()),
     tooltip=["feature", alt.Tooltip("importance:Q", format=".4f")])
-st.altair_chart(common.style(bars.properties(height=max(160, 22 * len(imp)))), width="stretch")
+st.altair_chart(common.style(bars.properties(height=max(240, 30 * len(imp) + 70))), width="stretch")
+imp_card.__exit__(None, None, None)
 if "IAT" in imp["feature"].tolist()[:3]:
     st.warning("IAT ranks near the top. In this dataset it takes only three near-constant "
                "values that line up with the traffic groups, which looks like a capture or "

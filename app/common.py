@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import base64
+import html
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -20,8 +23,9 @@ from iotshield import Detector, Logger  # noqa: E402
 from iotshield import config as C  # noqa: E402
 
 # --------------------------------------------------------------------------- palette
-# Validated categorical order (fixed per model, never re-assigned by rank).
-MODEL_COLORS = {
+# Navy / white enterprise palette. Red = malicious, green = benign, everywhere.
+NAVY, NAVY_DK, NAVY_MID, BLUE = "#14306B", "#0A1B3D", "#1E4A9A", "#2F5BB7"
+MODEL_COLORS = {     # categorical order for the model-comparison scatter (fixed per model)
     "DecisionTree-pruned": "#257de0",
     "RandomForest-small": "#f47230",
     "MLP": "#00b894",
@@ -30,21 +34,27 @@ MODEL_COLORS = {
     "GaussianNB": "#008a17",
 }
 MODEL_ORDER = list(MODEL_COLORS)
-SERIES = "#257de0"            # single-series marks
-POSITIVE, NEGATIVE = "#257de0", "#ec4647"   # diverging pair
-GOOD, CRITICAL = "#0aac23", "#dc3c3d"       # status (always with icon + label)
-GRID, AXIS, INK2 = "#e7e7e7", "#c2c2c2", "#666666"
+SERIES = "#1E3F8F"                         # single-series marks (navy)
+SOFT = "#C9D6EE"                           # de-emphasised bars
+POSITIVE, NEGATIVE = "#1E3F8F", "#E0A100"  # raises / lowers (explanations)
+GOOD, CRITICAL = "#12A150", "#D92D3A"      # benign / malicious (always with icon + label)
+GRID, AXIS, INK, INK2 = "#E6EBF4", "#C3CDE0", "#0F1E3D", "#5B6B88"
 FEATURE_SET_ORDER = ["all", "top20", "top15", "top10"]
+FONT = "Segoe UI, Inter, -apple-system, Helvetica Neue, Arial, sans-serif"
 
 
 def style(chart: alt.Chart) -> alt.Chart:
-    """Recessive axes and hairline grid."""
+    """Recessive axes, hairline grid, enterprise typography."""
     return (chart.configure_axis(gridColor=GRID, domainColor=AXIS, tickColor=AXIS,
                                  labelColor=INK2, titleColor=INK2, labelFontSize=12,
-                                 titleFontSize=12, titleFontWeight="normal")
+                                 titleFontSize=12, titleFontWeight="normal", labelFont=FONT,
+                                 titleFont=FONT, titlePadding=10)
             .configure_legend(labelColor=INK2, titleColor=INK2, labelFontSize=12,
-                              titleFontSize=12, titleFontWeight="normal")
-            .configure_view(strokeWidth=0))
+                              titleFontSize=12, titleFontWeight="normal", labelFont=FONT,
+                              titleFont=FONT, symbolSize=110)
+            .configure_text(font=FONT)
+            .configure_view(strokeWidth=0)
+            .configure(background="#FFFFFF"))
 
 
 # --------------------------------------------------------------------------- resources
@@ -121,59 +131,116 @@ def ensure_record() -> None:
         set_record(pick_row("benign", np.random.default_rng(0)), "held-out benign flow")
 
 
-CSS = """
-<style>
-.block-container {padding-top: 2.2rem; max-width: 1300px;}
-[data-testid="stSidebar"] {background: #0f1b33;}
-[data-testid="stSidebar"] * {color: #e8eefb !important;}
-[data-testid="stSidebar"] [data-testid="stSelectbox"] .react-aria-ComboBox > div {background: #1c2b4d !important; border: 1px solid #3a4f7d !important; border-radius: 8px;}
-[data-testid="stSidebar"] [data-testid="stSelectbox"] input {color: #ffffff !important; -webkit-text-fill-color: #ffffff !important; opacity: 1 !important;}
-[data-testid="stMetric"] {background: #f3f6fb; border-radius: 12px; padding: 4px 8px;}
-h1 {font-weight: 750; letter-spacing: -0.01em;}
-.hero {background: linear-gradient(120deg,#0f1b33 0%,#1b3a73 60%,#257de0 100%);
-  color: #fff; border-radius: 16px; padding: 26px 30px; margin-bottom: 18px;}
-.hero h2 {margin: 0 0 4px 0; font-size: 1.7rem; color: #fff;}
-.hero p {margin: 0 0 14px 0; color: #cfe0fb; font-size: 1.0rem;}
-.chips {display: flex; gap: 10px; flex-wrap: wrap;}
-.chip {background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25);
-  border-radius: 999px; padding: 6px 14px; font-size: .92rem; color: #fff;}
-.chip b {font-size: 1.05rem;}
-.verdict {border-radius: 14px; padding: 18px 22px; margin: 6px 0 14px 0; display: flex;
-  align-items: center; gap: 16px;}
-.verdict .ico {font-size: 2.2rem; line-height: 1;}
-.verdict .t {font-size: 1.35rem; font-weight: 750; margin: 0;}
-.verdict .s {margin: 2px 0 0 0; font-size: .95rem; opacity: .85;}
-.verdict.ok {background: #e8f7ec; border: 1px solid #9bd8aa; color: #0b5a1c;}
-.verdict.bad {background: #fdecec; border: 1px solid #f1a9aa; color: #8f1d1e;}
-.step {border-left: 4px solid #257de0; background: #f3f6fb; padding: 8px 14px;
-  border-radius: 0 10px 10px 0; margin: 6px 0; font-size: .95rem;}
-</style>
-"""
 
 
-def inject_css() -> None:
-    st.markdown(CSS, unsafe_allow_html=True)
+# --------------------------------------------------------------------------- UI kit
+_ICONS = {
+    "shield": '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+    "shield-alert": '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
+    "shield-check": '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+    "activity": '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+    "clock": '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    "zap": '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
+    "percent": '<path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
+    "database": '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>',
+    "check": '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/>',
+    "target": '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+    "file": '<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><path d="M14 2v6h6"/>',
+    "cpu": '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/>',
+    "layers": '<path d="m12 2 10 5-10 5L2 7l10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>',
+    "box": '<path d="M21 8 12 3 3 8v8l9 5 9-5V8z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+    "trend": '<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
+    "bars": '<path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/>',
+    "award": '<circle cx="12" cy="8" r="6"/><path d="M15.5 13.5 17 22l-5-3-5 3 1.5-8.5"/>',
+    "list": '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+    "gauge": '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+}
+TONES = {"navy": ("#E8EEFA", NAVY), "red": ("#FDECEE", CRITICAL), "green": ("#E7F6EC", GOOD),
+         "amber": ("#FFF4D6", "#B07A00")}
 
 
-def hero(title: str, subtitle: str, chips: list[tuple[str, str]]) -> None:
-    html = "".join(f"<span class='chip'><b>{v}</b> {k}</span>" for k, v in chips)
-    st.markdown(f"<div class='hero'><h2>{title}</h2><p>{subtitle}</p>"
-                f"<div class='chips'>{html}</div></div>", unsafe_allow_html=True)
+def icon(name: str, size: int = 22) -> str:
+    """Icon as a CSS mask, so it takes the text colour and survives HTML sanitising."""
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" '
+           f'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">{_ICONS[name]}</svg>')
+    uri = base64.b64encode(svg.encode()).decode()
+    return (f'<span class="ic" style="--i:url(data:image/svg+xml;base64,{uri});'
+            f'width:{size}px;height:{size}px"></span>')
+
+
+def md_inline(text: str) -> str:
+    """Escape text, then allow **bold** and `code`."""
+    t = html.escape(text, quote=False)
+    t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
+    return re.sub(r"`(.+?)`", r"<code>\1</code>", t)
+
+
+def render(markup: str) -> None:
+    st.html(markup)
+
+
+def card(name: str):
+    """A white bordered card (styled in CSS through its key)."""
+    return st.container(border=True, key=f"card-{name}")
+
+
+def card_title(title: str, sub: str | None = None, ico: str | None = None) -> None:
+    left = f'<span class="ct-ico">{icon(ico, 18)}</span>' if ico else ""
+    s = f'<div class="ct-sub">{md_inline(sub)}</div>' if sub else ""
+    render(f'<div class="ct">{left}<div><div class="ct-t">{html.escape(title)}</div>{s}</div></div>')
+
+
+def kpi_cards(items: list[dict]) -> None:
+    """items: label, value, icon, tone (navy|red|green|amber), sub, help."""
+    cells = []
+    for it in items:
+        bg, fg = TONES[it.get("tone", "navy")]
+        sub = f'<div class="kpi-sub">{md_inline(it["sub"])}</div>' if it.get("sub") else ""
+        tip = f' title="{html.escape(it["help"], quote=True)}"' if it.get("help") else ""
+        cells.append(
+            f'<div class="kpi kpi-{it.get("tone", "navy")}"{tip}>'
+            f'<div class="kpi-top"><div class="kpi-label">{html.escape(it["label"])}</div>'
+            f'<div class="kpi-ico" style="background:{bg};color:{fg}">{icon(it.get("icon", "activity"), 20)}</div></div>'
+            f'<div class="kpi-value">{html.escape(str(it["value"]))}</div>{sub}</div>')
+    render(f'<div class="kpi-grid" style="--n:{len(items)}">{"".join(cells)}</div>')
+
+
+def _model_chip() -> str:
+    try:
+        meta = next(m for m in registry()["models"] if m["file"] == current_file())
+        return (f'<span class="pill pill-navy">{icon("cpu", 14)}{html.escape(meta["name"])}'
+                f'<i>{fmt_kb(meta["size_kb"])} · {meta["latency_ms"]:.2f} ms</i></span>')
+    except Exception:  # noqa: BLE001 - the header must never break a page
+        return ""
+
+
+def page_header(title: str, subtitle: str, ico: str = "shield") -> None:
+    render(f'<div class="ph"><div class="ph-ico">{icon(ico, 26)}</div>'
+           f'<div class="ph-text"><div class="ph-eyebrow">IoTShield · Intrusion detection</div>'
+           f'<h1>{html.escape(title)}</h1><p>{md_inline(subtitle)}</p></div>'
+           f'<div class="ph-right">{_model_chip()}</div></div>')
 
 
 def verdict_block(verdict: str, attack_class: str, threat: float | None = None) -> None:
-    extra = "" if threat is None else f" · threat score {threat:.2f}"
+    extra = "" if threat is None else f"Threat score {threat:.2f}"
     if verdict == C.BENIGN:
-        st.markdown("<div class='verdict ok'><div class='ico'>🛡️</div><div>"
-                    "<p class='t'>Benign traffic</p>"
-                    f"<p class='s'>No threat detected{extra}</p></div></div>",
-                    unsafe_allow_html=True)
+        tone, ico, head, sub = "ok", "shield-check", "Benign traffic", "No threat detected"
     else:
-        st.markdown("<div class='verdict bad'><div class='ico'>🚨</div><div>"
-                    f"<p class='t'>Malicious: {attack_class}</p>"
-                    f"<p class='s'>Alert raised{extra}</p></div></div>",
-                    unsafe_allow_html=True)
+        tone, ico, head, sub = "bad", "shield-alert", f"Malicious: {attack_class}", "Alert raised"
+    pill = f'<span class="vpill">{extra}</span>' if extra else ""
+    render(f'<div class="verdict {tone}"><div class="v-ico">{icon(ico, 30)}</div>'
+           f'<div class="v-text"><div class="v-t">{html.escape(head)}</div>'
+           f'<div class="v-s">{sub}</div></div>{pill}</div>')
+
+
+def badge(text: str, tone: str = "navy") -> str:
+    return f'<span class="pill pill-{tone}">{html.escape(text)}</span>'
 
 
 def fmt_kb(kb: float) -> str:
     return f"{kb / 1024:,.1f} MB" if kb >= 1024 else f"{kb:,.1f} KB"
+
+
+def inject_css() -> None:
+    st.markdown("<style>" + (Path(__file__).parent / "assets" / "theme.css").read_text() + "</style>",
+                unsafe_allow_html=True)

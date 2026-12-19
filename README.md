@@ -42,7 +42,9 @@ relies on these numbers:
 
 ## Quick start
 
-**Windows:** double-click `run.bat` (or run it in a terminal). It creates a virtual
+**Windows:** double-click `Start_IoTShield.bat` (first run sets up a private Python
+environment and installs the packages; later runs start in seconds). `run.bat` does the same
+in a terminal and also offers `run.bat test` and `run.bat rebuild`. It creates a virtual
 environment, installs `requirements.txt` and opens the app at
 <http://localhost:8501>.
 
@@ -78,6 +80,13 @@ needed to redo the experiments.
 | Logs | Every prediction in SQLite, searchable by text, verdict, class, source and date; CSV export |
 
 The sidebar switches between the shipped detectors (default marked ★).
+
+The interface is a navy-and-white theme built on Streamlit (custom CSS in `app/assets/theme.css`,
+shared components in `app/common.py`): KPI cards, light sidebar, red for malicious and green for
+benign traffic. The redesign changed only `app/` and `.streamlit/`; models, data, preprocessing,
+evaluation results and prediction code are untouched. The previous interface is kept in
+`backups/ui_v1/` (run it with `Start_IoTShield_Previous_UI.bat`) and in git as branch
+`backup/streamlit-ui-v1` / tag `ui-v1-backup`.
 
 Presenting it? See [docs/DEMO.md](docs/DEMO.md) for how to test it, an 8–10 minute demo script and
 likely questions with honest answers. Screenshots are in `docs/screenshots/`.

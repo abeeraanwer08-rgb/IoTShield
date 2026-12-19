@@ -3,6 +3,7 @@
 import hashlib
 import io
 
+import altair as alt
 import pandas as pd
 import streamlit as st
 
@@ -12,20 +13,22 @@ from common import C
 det = common.detector()
 log = common.get_logger()
 
-st.title("Bulk CSV scoring")
-st.caption("Upload flow records with CICIoT2023 column names. Only the features the model "
-           f"uses are required ({len(det.selected)} for **{common.model_label(det)}**); "
-           "extra columns such as a `label` are kept and ignored.")
+common.page_header(
+    "Bulk CSV scoring",
+    "Upload flow records with CICIoT2023 column names. Only the features the model uses are "
+    f"required ({len(det.selected)} for **{common.model_label(det)}**); extra columns such as a "
+    "`label` are kept and ignored.", "file")
 
-c1, c2 = st.columns([3, 2], gap="large")
-with c1:
-    up = st.file_uploader("CSV file", type=["csv"])
-with c2:
-    st.write("")
-    use_demo = st.toggle("Use the held-out demo file (3,001 flows)", value=False)
-    tmpl = common.holdout().head(5)[C.FEATURES].to_csv(index=False).encode()
-    st.download_button("Download a 5-row template", tmpl, "iotshield_template.csv",
-                       mime="text/csv", icon=":material/download:")
+with common.card("upload"):
+    common.card_title("Input file", "Drop a CSV, or use the held-out demo file", "database")
+    c1, c2 = st.columns([3, 2], gap="large")
+    with c1:
+        up = st.file_uploader("CSV file", type=["csv"], label_visibility="collapsed")
+    with c2:
+        use_demo = st.toggle("Use the held-out demo file (3,001 flows)", value=False)
+        tmpl = common.holdout().head(5)[C.FEATURES].to_csv(index=False).encode()
+        st.download_button("Download a 5-row template", tmpl, "iotshield_template.csv",
+                           mime="text/csv", icon=":material/download:")
 
 df, name = None, None
 if up is not None:
@@ -44,7 +47,7 @@ if df is None:
     st.stop()
 
 X, report = det.validate(df)
-st.subheader("Validation")
+common.card_title("Validation", None, "check")
 for level, msg in report.messages():
     getattr(st, level)(msg)
 if not report.ok:
@@ -63,19 +66,22 @@ if truth_col is None and C.LABEL_COL in df:
     truth_col = "true_class"
 
 n, threats = len(out), int((out["verdict"] == "Malicious").sum())
-st.subheader("Results")
-m = st.columns(5 if truth_col else 4)
-m[0].metric("Rows", f"{n:,}", border=True)
-m[1].metric("Threats", f"{threats:,}", border=True)
-m[2].metric("Threat share", f"{100 * threats / n:.1f} %", border=True)
+common.card_title("Results", f"{name}", "bars")
 rate = n / max(total_ms, 1e-6) * 1000
-m[3].metric("Throughput", f"{rate / 1e6:.2f} M/s" if rate >= 1e6 else f"{rate / 1e3:.0f} k/s",
-            border=True,
-            help=f"Flows per second: the whole batch was scored in {total_ms:.1f} ms (single thread).")
+kp = [dict(label="Rows scored", value=f"{n:,}", icon="database", tone="navy", sub="in this file"),
+      dict(label="Benign", value=f"{n - threats:,}", icon="shield-check", tone="green", sub="verdict: benign"),
+      dict(label="Threats", value=f"{threats:,}", icon="shield-alert", tone="red",
+           sub=f"{100 * threats / n:.1f} % of rows"),
+      dict(label="Throughput", icon="zap", tone="navy",
+           value=f"{rate / 1e6:.2f} M/s" if rate >= 1e6 else f"{rate / 1e3:.0f} k/s",
+           sub="flows per second",
+           help=f"Flows per second: the whole batch was scored in {total_ms:.1f} ms (single thread).")]
 if truth_col:
     acc = (out["attack_class"] == out[truth_col]).mean()
-    m[4].metric("Accuracy vs labels", f"{100 * acc:.2f} %", border=True,
-                help="The file has true labels, so predictions are checked against them.")
+    kp.append(dict(label="Accuracy vs labels", value=f"{100 * acc:.2f} %", icon="target", tone="navy",
+                   sub="file has true labels",
+                   help="The file has true labels, so predictions are checked against them."))
+common.kpi_cards(kp)
 
 key = hashlib.sha1(raw + det.name.encode()).hexdigest()
 logged = st.session_state.setdefault("bulk_logged", set())
@@ -84,6 +90,20 @@ if key not in logged:
                  true_labels=out[truth_col] if truth_col else None)
     logged.add(key)
     st.toast(f"Logged {n:,} predictions from {name}")
+
+with common.card("dist"):
+    common.card_title("Predicted classes", "Benign in green, every attack class in red", "layers")
+    dist = out["attack_class"].value_counts().reindex(C.CLASSES_8, fill_value=0) \
+        .rename_axis("class").reset_index(name="flows")
+    bars = alt.Chart(dist).encode(
+        y=alt.Y("class:N", sort=C.CLASSES_8, title=None, axis=alt.Axis(labelFontSize=13)),
+        x=alt.X("flows:Q", title="Flows"), tooltip=["class", alt.Tooltip("flows:Q", format=",")])
+    st.altair_chart(common.style((
+        bars.mark_bar(cornerRadiusEnd=5, height=20).encode(
+            color=alt.condition("datum['class'] == 'Benign'", alt.value(common.GOOD),
+                                alt.value(common.CRITICAL)))
+        + bars.mark_text(align="left", dx=6, color=common.INK, fontWeight="bold").encode(
+            text=alt.Text("flows:Q", format=","))).properties(height=290)), width="stretch")
 
 only = st.toggle("Show threats only", value=False)
 view = out[out["verdict"] == "Malicious"] if only else out
@@ -95,7 +115,7 @@ shown = view[cols].head(limit)
 
 
 def highlight(row):
-    color = "background-color: #fde7e7" if row["verdict"] == "Malicious" else ""
+    color = "background-color: #fdecee" if row["verdict"] == "Malicious" else ""
     return [color] * len(row)
 
 

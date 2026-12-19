@@ -5,10 +5,10 @@ A plain-English guide for a live presentation (about 8–10 minutes).
 ## 1. Before you present (2 minutes)
 
 1. Start the app.
-   - Windows: double-click `run.bat`.
+   - Windows: double-click `Start_IoTShield.bat` (first run installs packages, needs internet).
    - Linux / macOS: `./run.sh`
    - By hand: `pip install -r requirements.txt` then `streamlit run app/streamlit_app.py`
-2. Open <http://localhost:8501>. The Dashboard should show a dark blue banner and the
+2. Open <http://localhost:8501>. The Dashboard should show four navy and white cards at the top and the
    sidebar should say **RandomForest-small ★**.
 3. Run the tests once so you can say "all pass": `python -m pytest` (54 tests, under a minute).
 4. Keep `data/demo/holdout_traffic.csv` handy. It is the file for the Bulk CSV page.
@@ -35,7 +35,7 @@ If something looks wrong, refresh the browser. Everything the app needs is in th
 Say the one-line idea first: **"A small model that can sit on an IoT gateway and tell normal
 traffic from attacks, trained by me on 150,000 CICIoT2023 flows."**
 
-**1. Dashboard (1 min).** Point at the banner chips: model size 74.2 KB, 0.34 ms per flow,
+**1. Dashboard (1 min).** Point at the top row of cards: model size 74.2 KB, 0.34 ms per flow,
 99.8% recall on DDoS / DoS / Mirai, 87.8% macro-F1. Click **Score 500 held-out flows** and show
 the counters and the attack mix. Open **What this model is good and bad at**. Say the weak
 spots (Web and brute-force, about 58% recall) *before* the teacher asks.
@@ -110,6 +110,8 @@ Yes, on a separate 150k sample I was given (rows already seen removed): accuracy
 model. It is a sanity check, not a replacement for the main benchmark.
 
 ## 5. If something goes wrong
+
+- **Prefer the old look?** Double-click `Start_IoTShield_Previous_UI.bat` (same models and results, port 8502).
 
 - **Blank page or old data:** refresh the browser.
 - **Port busy:** `streamlit run app/streamlit_app.py --server.port 8502`
