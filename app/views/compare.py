@@ -62,7 +62,7 @@ def scatter(x: str, title: str, budget: float, budget_label: str) -> alt.Chart:
         shape=alt.Shape("Feature set:N", scale=shapes, legend=alt.Legend(orient="bottom")),
         tooltip=["Model", "Feature set", alt.Tooltip("score_txt:N", title=label),
                  alt.Tooltip(f"{x}:Q", title=title, format=",.3f")])
-    placement = {"DecisionTree-pruned": (-10, -4, "right"), "RandomForest-small": (10, -10, "left"),
+    placement = {"DecisionTree-pruned": (-9, 4, "right"), "RandomForest-small": (10, -10, "left"),
                  "MLP": (10, 10, "left"), "RandomForest": (10, -4, "left"),
                  "DecisionTree": (10, 10, "left")}
     names = alt.layer(*[

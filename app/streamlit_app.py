@@ -23,6 +23,7 @@ pages = [
     st.Page(VIEWS / "explain.py", title="Explainability", icon=":material/account_tree:"),
     st.Page(VIEWS / "logs.py", title="Logs", icon=":material/history:"),
 ]
+common.inject_css()
 page = st.navigation(pages)
 
 with st.sidebar:

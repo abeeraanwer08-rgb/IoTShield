@@ -1,0 +1,117 @@
+# IoTShield: how to test it and how to demo it
+
+A plain-English guide for a live presentation (about 8–10 minutes).
+
+## 1. Before you present (2 minutes)
+
+1. Start the app.
+   - Windows: double-click `run.bat`.
+   - Linux / macOS: `./run.sh`
+   - By hand: `pip install -r requirements.txt` then `streamlit run app/streamlit_app.py`
+2. Open <http://localhost:8501>. The Dashboard should show a dark blue banner and the
+   sidebar should say **RandomForest-small ★**.
+3. Run the tests once so you can say "all pass": `python -m pytest` (54 tests, under a minute).
+4. Keep `data/demo/holdout_traffic.csv` handy. It is the file for the Bulk CSV page.
+5. Do not clear the logs before you start. Clearing is part of the demo (step 7).
+
+If something looks wrong, refresh the browser. Everything the app needs is in the repository
+(models, results, demo data), so no internet is needed.
+
+## 2. How to test it
+
+| What | How | Expected |
+|---|---|---|
+| Unit and app tests | `python -m pytest` | 54 passed |
+| Every page opens | The tests drive all 7 pages with Streamlit's `AppTest` | No exceptions |
+| Single prediction | Single prediction page, click **Malicious sample** | Red card, an attack class, threat score near 1 |
+| Benign flow | Click **Normal sample** | Green "Benign traffic" card |
+| Bulk file | Bulk CSV page, switch on **Use the held-out demo file** | 3,001 flows scored, results table, download works |
+| Bad input | Upload a CSV with a column removed | A validation message naming the missing column, no crash |
+| Replay | Traffic replay page, **Start** | Live counters and alerts grow |
+| Logs | Logs page, filter verdict = Malicious | Only malicious rows, export CSV works |
+
+## 3. Demo script
+
+Say the one-line idea first: **"A small model that can sit on an IoT gateway and tell normal
+traffic from attacks, trained by me on 150,000 CICIoT2023 flows."**
+
+**1. Dashboard (1 min).** Point at the banner chips: model size 74.2 KB, 0.34 ms per flow,
+99.8% recall on DDoS / DoS / Mirai, 87.8% macro-F1. Click **Score 500 held-out flows** and show
+the counters and the attack mix. Open **What this model is good and bad at**. Say the weak
+spots (Web and brute-force, about 58% recall) *before* the teacher asks.
+
+**2. Single prediction (1.5 min).** Click **Malicious sample**, then **Normal sample**. Show
+the verdict card, the threat score, the class probabilities and the latency. Switch on
+**Show all 46 features** to show the input. Edit one value and press **Predict** again.
+
+**3. Bulk CSV (1 min).** Switch on the demo file. Show the validation step, the results
+and **Show threats only**. Download the results CSV. Mention the 5-row template download.
+
+**4. Traffic replay (1.5 min).** Press **Start** at 20 flows per second. Say: "This is what a
+gateway would see: flows arriving one by one." Pause, then Reset.
+
+**5. Model comparison (2 min).** This is the research part. Show accuracy against model size
+and against latency. Point out: Random Forest (full) is 36 MB and about 4 ms per flow; the
+small forest is 74 KB and about 0.34 ms with almost the same F1. Gaussian Naive Bayes fails
+(about 48% F1), which is why it is left off the plot. Show per-class recall and a confusion
+matrix.
+
+**6. Explainability (1 min).** Click **Malicious sample**. Show the top contributing features
+and walk down the decision path. Mention that the contributions add up exactly to the model's
+probability (they are exact for trees).
+
+**7. Logs (0.5 min).** Every prediction above is stored in SQLite. Search, filter, export.
+
+**Closing line (use this one):** "The 100 KB and 1 ms budgets are met. 99% detection holds for
+flood attacks (DDoS, DoS, Mirai). Overall macro-F1 is 87.8%, because Web and brute-force
+attacks are hard to separate from normal traffic."
+
+## 4. Questions a teacher is likely to ask
+
+**Did you train the models yourself?**
+Yes. `scripts/run_experiments.py` trains every model (2 tasks, 4 feature sets, 6 models,
+5 seeded splits) and `scripts/train_final.py` exports the shipped ones. The numbers in the
+app come from those runs.
+
+**How big is the dataset and how old is it?**
+CICIoT2023 was released in 2023. The full release has 46.7 million flows. I worked with a
+public mirror of about 7.8 million of them (roughly 16.8%) and sampled 150,000 rows from it,
+shared out over the 8 classes. Duplicates were removed (2,137), and there were no
+infinite or missing values.
+
+**Is 99% accuracy real?**
+Only for the flood classes (DDoS, DoS, Mirai: 99.8% recall). Overall accuracy is 92.7% and
+macro-F1 is 87.8%. Web attacks and brute-force are about 58% recall.
+
+**What is the IAT feature and why does it matter?**
+Without it, macro-F1 falls from 87.8% to 66.9%. Its values cluster in three near-constant
+levels that line up with the traffic groups, which looks like a capture artefact. I did not
+verify the cause, so I report it as a warning: a real deployment might not see the same values.
+
+**Why not use all 46 features, or only 10?**
+I tested 46, 20, 15 and 10 using mutual information. Going from 46 to 10 costs about 2.5 F1
+points and does not shrink tree models, so the shipped default uses all 46.
+
+**What are the limits?**
+- Splits are random by row, so flows from the same capture session may appear on both sides.
+- Only a subset of the dataset was used.
+- Hyperparameters were tuned using split 0's training rows.
+- The model is tiny, but Python and scikit-learn are not, so this is not yet a device test.
+- No real gateway hardware was tested.
+- RAM figures are the Python heap only.
+- `run.bat` was written but not run on Windows by me.
+
+**Why is latency about 0.6–1 ms in the app but 0.34 ms in the table?**
+The table is a clean single-thread benchmark. Inside Streamlit there is extra overhead.
+
+**Did you check on any other data?**
+Yes, on a separate 150k sample I was given (rows already seen removed): accuracy 99.5%,
+6-class macro-F1 91.4%. That sample has no Web or brute-force rows left, so it flatters the
+model. It is a sanity check, not a replacement for the main benchmark.
+
+## 5. If something goes wrong
+
+- **Blank page or old data:** refresh the browser.
+- **Port busy:** `streamlit run app/streamlit_app.py --server.port 8502`
+- **Missing package:** `pip install -r requirements.txt`
+- **Screenshots as a backup:** see `docs/screenshots/`.

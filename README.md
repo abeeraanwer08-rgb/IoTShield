@@ -79,6 +79,9 @@ needed to redo the experiments.
 
 The sidebar switches between the shipped detectors (default marked ★).
 
+Presenting it? See [docs/DEMO.md](docs/DEMO.md) for how to test it, an 8–10 minute demo script and
+likely questions with honest answers. Screenshots are in `docs/screenshots/`.
+
 ## Repository layout
 
 ```

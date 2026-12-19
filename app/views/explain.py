@@ -27,7 +27,7 @@ ex = det.explain(record)
 pred = det.predict_one(record)
 st.caption(f"Explaining: {st.session_state.get('record_source')} (shared with the Single prediction page)"
            + (f" · true class **{truth}**" if truth else ""))
-common.verdict_block(pred.verdict, pred.attack_class)
+common.verdict_block(pred.verdict, pred.attack_class, pred.threat_score)
 
 left, right = st.columns(2, gap="large")
 with left:

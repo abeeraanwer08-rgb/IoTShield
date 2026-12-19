@@ -11,10 +11,37 @@ from common import C
 det = common.detector()
 log = common.get_logger()
 
-st.title("Dashboard")
-st.caption(f"Prediction history from every page of this app · current model: "
-           f"**{common.model_label(det)}**")
+m = det.bundle.get("metrics", {})
+prof = det.bundle.get("profile", {})
+rec = m.get("per_class_recall", {})
+flood = [rec[c] for c in ("DDoS", "DoS", "Mirai") if c in rec]
+common.hero(
+    "IoTShield · IoT intrusion detection at the edge",
+    "Detects DDoS, DoS, Mirai, recon, web, brute-force and spoofing attacks from flow "
+    f"features, using the {det.name} model.",
+    [("model size", common.fmt_kb(prof.get("size_kb", 0))),
+     ("per flow", f"{prof.get('latency_ms_median', 0):.2f} ms"),
+     ("recall on DDoS / DoS / Mirai", f"{100 * min(flood):.1f} %" if flood else "n/a"),
+     ("macro-F1 (8 classes)", f"{100 * m.get('f1_macro', {}).get('mean', 0):.1f} %")])
 
+with st.expander("What this model is good and bad at (benchmark, 5 splits)", expanded=False):
+    if rec:
+        cap = pd.DataFrame({"class": list(rec), "recall": list(rec.values())})
+        cap["tier"] = cap["recall"].map(lambda v: "≥ 95 %" if v >= 0.95 else
+                                        ("80–95 %" if v >= 0.8 else "< 80 %"))
+        base = alt.Chart(cap).encode(
+            y=alt.Y("class:N", sort=C.CLASSES_8, title=None),
+            x=alt.X("recall:Q", scale=alt.Scale(domain=[0, 1]), axis=alt.Axis(format="%"),
+                    title="Recall on held-out flows"),
+            tooltip=["class", alt.Tooltip("recall:Q", format=".1%")])
+        bars = base.mark_bar(cornerRadiusEnd=4, height=16, color=common.SERIES)
+        txt = base.mark_text(align="left", dx=4, color="#191919").encode(
+            text=alt.Text("recall:Q", format=".1%"))
+        st.altair_chart(common.style((bars + txt).properties(height=260)), width="stretch")
+        st.caption("Flood attacks are caught almost perfectly; Web and brute-force attacks are "
+                   "the weak spot. See the write-up for why.")
+
+st.subheader("Live activity")
 stats = log.stats()
 if stats["total"] == 0:
     with st.container(border=True):

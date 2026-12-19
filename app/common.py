@@ -121,11 +121,58 @@ def ensure_record() -> None:
         set_record(pick_row("benign", np.random.default_rng(0)), "held-out benign flow")
 
 
-def verdict_block(verdict: str, attack_class: str) -> None:
+CSS = """
+<style>
+.block-container {padding-top: 2.2rem; max-width: 1300px;}
+[data-testid="stSidebar"] {background: #0f1b33;}
+[data-testid="stSidebar"] * {color: #e8eefb !important;}
+[data-testid="stSidebar"] [data-testid="stSelectbox"] .react-aria-ComboBox > div {background: #1c2b4d !important; border: 1px solid #3a4f7d !important; border-radius: 8px;}
+[data-testid="stSidebar"] [data-testid="stSelectbox"] input {color: #ffffff !important; -webkit-text-fill-color: #ffffff !important; opacity: 1 !important;}
+[data-testid="stMetric"] {background: #f3f6fb; border-radius: 12px; padding: 4px 8px;}
+h1 {font-weight: 750; letter-spacing: -0.01em;}
+.hero {background: linear-gradient(120deg,#0f1b33 0%,#1b3a73 60%,#257de0 100%);
+  color: #fff; border-radius: 16px; padding: 26px 30px; margin-bottom: 18px;}
+.hero h2 {margin: 0 0 4px 0; font-size: 1.7rem; color: #fff;}
+.hero p {margin: 0 0 14px 0; color: #cfe0fb; font-size: 1.0rem;}
+.chips {display: flex; gap: 10px; flex-wrap: wrap;}
+.chip {background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25);
+  border-radius: 999px; padding: 6px 14px; font-size: .92rem; color: #fff;}
+.chip b {font-size: 1.05rem;}
+.verdict {border-radius: 14px; padding: 18px 22px; margin: 6px 0 14px 0; display: flex;
+  align-items: center; gap: 16px;}
+.verdict .ico {font-size: 2.2rem; line-height: 1;}
+.verdict .t {font-size: 1.35rem; font-weight: 750; margin: 0;}
+.verdict .s {margin: 2px 0 0 0; font-size: .95rem; opacity: .85;}
+.verdict.ok {background: #e8f7ec; border: 1px solid #9bd8aa; color: #0b5a1c;}
+.verdict.bad {background: #fdecec; border: 1px solid #f1a9aa; color: #8f1d1e;}
+.step {border-left: 4px solid #257de0; background: #f3f6fb; padding: 8px 14px;
+  border-radius: 0 10px 10px 0; margin: 6px 0; font-size: .95rem;}
+</style>
+"""
+
+
+def inject_css() -> None:
+    st.markdown(CSS, unsafe_allow_html=True)
+
+
+def hero(title: str, subtitle: str, chips: list[tuple[str, str]]) -> None:
+    html = "".join(f"<span class='chip'><b>{v}</b> {k}</span>" for k, v in chips)
+    st.markdown(f"<div class='hero'><h2>{title}</h2><p>{subtitle}</p>"
+                f"<div class='chips'>{html}</div></div>", unsafe_allow_html=True)
+
+
+def verdict_block(verdict: str, attack_class: str, threat: float | None = None) -> None:
+    extra = "" if threat is None else f" · threat score {threat:.2f}"
     if verdict == C.BENIGN:
-        st.success("**Benign** — no threat detected", icon=":material/verified_user:")
+        st.markdown("<div class='verdict ok'><div class='ico'>🛡️</div><div>"
+                    "<p class='t'>Benign traffic</p>"
+                    f"<p class='s'>No threat detected{extra}</p></div></div>",
+                    unsafe_allow_html=True)
     else:
-        st.error(f"**Malicious** — classified as **{attack_class}**", icon=":material/gpp_bad:")
+        st.markdown("<div class='verdict bad'><div class='ico'>🚨</div><div>"
+                    f"<p class='t'>Malicious: {attack_class}</p>"
+                    f"<p class='s'>Alert raised{extra}</p></div></div>",
+                    unsafe_allow_html=True)
 
 
 def fmt_kb(kb: float) -> str:

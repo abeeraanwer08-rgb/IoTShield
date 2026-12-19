@@ -63,10 +63,10 @@ def live() -> None:
     seen = len(rows)
     alerts = rows[rows["verdict"] == "Malicious"] if seen else rows
     m = st.columns(5)
-    m[0].metric(f"Flows replayed (of {len(hold):,})", f"{seen:,}", border=True)
+    m[0].metric("Flows replayed", f"{seen:,}", help=f"Out of {len(hold):,} held-out flows.", border=True)
     m[1].metric("Alerts", f"{len(alerts):,}", border=True)
     m[2].metric("Threat share", f"{100 * len(alerts) / seen:.1f} %" if seen else "—", border=True)
-    m[3].metric("Median latency", f"{rows['latency_ms'].median():.3f} ms" if seen else "—",
+    m[3].metric("Median latency", f"{rows['latency_ms'].median():.2f} ms" if seen else "—",
                 border=True)
     m[4].metric("Correct (vs labels)",
                 f"{100 * (rows['attack_class'] == rows['true_class']).mean():.1f} %" if seen else "—",

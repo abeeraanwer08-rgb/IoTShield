@@ -63,7 +63,7 @@ with right:
     if pred is None:
         st.info("Load a sample or press **Predict**.")
     else:
-        common.verdict_block(pred.verdict, pred.attack_class)
+        common.verdict_block(pred.verdict, pred.attack_class, pred.threat_score)
         m1, m2 = st.columns(2)
         m3, m4 = st.columns(2)
         m1.metric("Attack class", pred.attack_class, border=True)
