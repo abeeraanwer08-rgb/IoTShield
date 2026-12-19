@@ -85,8 +85,8 @@ The interface is a navy-and-white theme built on Streamlit (custom CSS in `app/a
 shared components in `app/common.py`): KPI cards, light sidebar, red for malicious and green for
 benign traffic. The redesign changed only `app/` and `.streamlit/`; models, data, preprocessing,
 evaluation results and prediction code are untouched. The previous interface is kept in
-`backups/ui_v1/` (run it with `Start_IoTShield_Previous_UI.bat`) and in git as branch
-`backup/streamlit-ui-v1` / tag `ui-v1-backup`.
+`backups/ui_v1/` (run it with `Start_IoTShield_Previous_UI.bat`); it is also commit `e83175c`
+in the git history.
 
 Presenting it? See [docs/DEMO.md](docs/DEMO.md) for how to test it, an 8–10 minute demo script and
 likely questions with honest answers. Screenshots are in `docs/screenshots/`.
