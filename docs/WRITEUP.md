@@ -215,6 +215,16 @@ the app can show the difference; the headline results above all include IAT, as 
 specified all 46 features. A deployment should assume the lower figures until IAT is shown
 to be reproducible on the target network.
 
+**Audit follow-up** (`scripts/audit.py`, full detail in [AUDIT.md](AUDIT.md)). No train/test
+overlap, no duplicates across the split, train-only fitting and exact reproduction of 30
+retrained configurations were all confirmed. The audit also showed that coarsening IAT to its
+three levels gives the same macro-F1 as removing it (0.66 to 0.71 against 0.87 with raw IAT),
+that 1e4-wide IAT buckets predict the 34-way label with 77.5 % purity (chance 0.16), and that
+holding out whole IAT buckets gives 61 % to 62 % macro-F1 with IAT and 43 % to 46 % without
+(a harsh lower bound confounded with class starvation). IAT therefore behaves like a
+capture identifier; the reason was not verified. The headline numbers are unchanged but
+should be read as an upper estimate for unseen networks.
+
 ![IAT ablation](figures/iat_ablation.png)
 
 ### 5.3 Threats to validity
@@ -254,11 +264,11 @@ Seven pages (README table). Design points worth noting:
 
 ## 7. Testing
 
-54 pytest tests: label mapping and cleaning, allocation of the sample, splits (stratified,
+59 pytest tests: label mapping and cleaning, allocation of the sample, splits (stratified,
 disjoint, seeded), the three preprocessing modes, the selector, every model, the FPR
 definition on a known confusion matrix, aggregation, the profiler, input validation, exact
 tree and forest explanations, the SQLite logger, the shipped models meeting the size and
-latency budget, and each of the seven pages rendering without error through Streamlit's
+latency budget, severity bands, the audit file, and each of the eight pages rendering without error through Streamlit's
 `AppTest`. The app was also driven in Chromium and every page was inspected.
 Bugs found by this process and fixed: a pandas 3 `groupby.apply` that dropped the `group`
 column from the demo file, truncated metric cards, and overlapping chart labels.

@@ -40,6 +40,41 @@ POSITIVE, NEGATIVE = "#1E3F8F", "#E0A100"  # raises / lowers (explanations)
 GOOD, CRITICAL = "#12A150", "#D92D3A"      # benign / malicious (always with icon + label)
 GRID, AXIS, INK, INK2 = "#E6EBF4", "#C3CDE0", "#0F1E3D", "#5B6B88"
 FEATURE_SET_ORDER = ["all", "top20", "top15", "top10"]
+# Threat severity = a band of the model's threat score (1 - P(Benign)). It is a confidence band,
+# not an impact assessment: the model does not know what the device is worth.
+SEVERITY = [   # (minimum score, name, text colour, background)
+    (0.90, "Critical", "#8F0F22", "#F9DEE2"),
+    (0.70, "High", "#E03A45", "#FDECEE"),
+    (0.50, "Medium", "#C46A12", "#FDF0E1"),
+    (0.20, "Low", "#3F63AD", "#E8EEFA"),
+    (0.00, "Clear", "#0E8A44", "#E7F6EC"),
+]
+SEVERITY_ORDER = [name for _, name, _, _ in SEVERITY]
+SEVERITY_COLORS = {name: fg for _, name, fg, _ in SEVERITY}
+SEVERITY_BG = {name: bg for _, name, _, bg in SEVERITY}
+
+
+def severity(score: float) -> str:
+    for lo, name, _, _ in SEVERITY:
+        if score >= lo:
+            return name
+    return "Clear"
+
+
+def severity_of(scores) -> pd.Series:
+    """Vectorised ``severity`` for a Series / array of threat scores."""
+    return pd.Series(scores).map(severity)
+
+
+def severity_scale() -> alt.Scale:
+    return alt.Scale(domain=SEVERITY_ORDER, range=[SEVERITY_COLORS[n] for n in SEVERITY_ORDER])
+
+
+def sev_badge(name: str) -> str:
+    return (f'<span class="sev" style="color:{SEVERITY_COLORS[name]};background:{SEVERITY_BG[name]};'
+            f'border-color:{SEVERITY_COLORS[name]}55">{name.upper()}</span>')
+
+
 FONT = "Segoe UI, Inter, -apple-system, Helvetica Neue, Arial, sans-serif"
 
 
@@ -86,6 +121,19 @@ def holdout() -> pd.DataFrame:
 @st.cache_data
 def summary() -> pd.DataFrame:
     return pd.read_csv(C.RESULTS_DIR / "summary.csv")
+
+
+@st.cache_data
+def audit() -> dict | None:
+    """results/audit.json written by scripts/audit.py (None if the audit has not been run)."""
+    path = C.RESULTS_DIR / "audit.json"
+    return json.loads(path.read_text()) if path.exists() else None
+
+
+@st.cache_data
+def audit_csv(name: str) -> pd.DataFrame | None:
+    path = C.RESULTS_DIR / name
+    return pd.read_csv(path) if path.exists() else None
 
 
 @st.cache_data
@@ -172,6 +220,7 @@ def md_inline(text: str) -> str:
     """Escape text, then allow **bold** and `code`."""
     t = html.escape(text, quote=False)
     t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
+    t = re.sub(r"(?<![\w*])\*([^*\n]+?)\*(?![\w*])", r"<i>\1</i>", t)
     return re.sub(r"`(.+?)`", r"<code>\1</code>", t)
 
 
@@ -222,15 +271,42 @@ def page_header(title: str, subtitle: str, ico: str = "shield") -> None:
 
 
 def verdict_block(verdict: str, attack_class: str, threat: float | None = None) -> None:
-    extra = "" if threat is None else f"Threat score {threat:.2f}"
     if verdict == C.BENIGN:
         tone, ico, head, sub = "ok", "shield-check", "Benign traffic", "No threat detected"
     else:
         tone, ico, head, sub = "bad", "shield-alert", f"Malicious: {attack_class}", "Alert raised"
-    pill = f'<span class="vpill">{extra}</span>' if extra else ""
+    chips = ""
+    if threat is not None:
+        chips = (f'<div class="v-chips">{sev_badge(severity(threat))}'
+                 f'<span class="vpill">Threat score {threat:.2f}</span></div>')
     render(f'<div class="verdict {tone}"><div class="v-ico">{icon(ico, 30)}</div>'
            f'<div class="v-text"><div class="v-t">{html.escape(head)}</div>'
-           f'<div class="v-s">{sub}</div></div>{pill}</div>')
+           f'<div class="v-s">{sub}</div></div>{chips}</div>')
+
+
+def notice(text: str, tone: str = "navy", ico: str = "shield") -> None:
+    """A calm call-out box (tone: navy | amber | red | green)."""
+    render(f'<div class="notice notice-{tone}"><div class="n-ico">{icon(ico, 20)}</div>'
+           f'<div class="n-text">{md_inline(text)}</div></div>')
+
+
+def stepper(steps: list[str], active: int) -> None:
+    """Numbered progress header; steps before ``active`` are done."""
+    cells = []
+    for i, name in enumerate(steps):
+        state = "done" if i < active else ("on" if i == active else "")
+        mark = "✓" if i < active else str(i + 1)
+        cells.append(f'<div class="stp {state}"><span class="stp-n">{mark}</span>'
+                     f'<span class="stp-t">{html.escape(name)}</span></div>')
+    render(f'<div class="stepper">{"".join(cells)}</div>')
+
+
+def html_table(rows: list[tuple], headers: list[str], widths: list[str] | None = None) -> None:
+    """Readable wrapping table (st.dataframe truncates long text)."""
+    w = widths or [""] * len(headers)
+    head = "".join(f'<th style="width:{x}">{html.escape(h)}</th>' for h, x in zip(headers, w))
+    body = "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows)
+    render(f'<table class="tbl"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>')
 
 
 def badge(text: str, tone: str = "navy") -> str:

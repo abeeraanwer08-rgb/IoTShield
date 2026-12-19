@@ -6,7 +6,7 @@ joblib bundles (pipeline + metadata) to models/, with models/registry.json.
 Rule: 8-class task, all features available, compressed size <= 100 KB and median
 single-flow latency <= 1 ms; highest mean macro-F1 over the 5 splits wins (ties:
 smaller model). Every shippable model is exported at the winner's feature-set
-size, plus the winner retrained without IAT (the leakage-robust variant).
+size, plus the winner retrained without IAT (the IAT-free variant; see docs/AUDIT.md for why it is reported).
 
 The pipelines are the split-0 models from the benchmark, i.e. trained on the
 120,000 split-0 training rows; data/demo/holdout_traffic.csv comes from the

@@ -22,6 +22,7 @@ pages = [
     st.Page(VIEWS / "compare.py", title="Model comparison", icon=":material/compare_arrows:"),
     st.Page(VIEWS / "explain.py", title="Explainability", icon=":material/account_tree:"),
     st.Page(VIEWS / "logs.py", title="Logs", icon=":material/history:"),
+    st.Page(VIEWS / "audit.py", title="Data audit", icon=":material/verified_user:"),
 ]
 ASSETS = Path(__file__).resolve().parent / "assets"
 st.logo(str(ASSETS / "logo.svg"), icon_image=str(ASSETS / "icon.svg"), size="large")

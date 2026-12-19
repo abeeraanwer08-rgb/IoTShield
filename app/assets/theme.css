@@ -92,6 +92,7 @@ code { background: var(--blue-50); color: var(--navy-800); border-radius: 5px; p
 .v-text { flex: 1; }
 .v-t { font-size: 1.4rem; font-weight: 750; line-height: 1.2; }
 .v-s { font-size: .92rem; opacity: .85; margin-top: 2px; }
+.v-chips { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 .vpill { background: rgba(255,255,255,.75); border-radius: 999px; padding: 6px 14px; font-weight: 650; font-size: .86rem; }
 .verdict.ok { background: var(--green-bg); border: 1px solid var(--green-line); color: #0B5A2B; }
 .verdict.ok .v-ico { background: var(--green); }
@@ -133,3 +134,43 @@ label[data-testid="stWidgetLabel"] p { font-weight: 600; color: var(--navy-800);
 [data-testid="stSidebar"] [data-testid="stSelectbox"] [data-baseweb="select"] > div { background: var(--blue-50); border: 1px solid var(--blue-200); }
 
 @media (max-width: 1100px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ph-right { display: none; } }
+
+/* ---------- severity badge, notices, stepper ---------- */
+.sev { display: inline-block; border: 1px solid; border-radius: 6px; padding: 3px 9px; font-size: .72rem;
+  font-weight: 750; letter-spacing: .08em; }
+.notice { display: flex; gap: 12px; align-items: flex-start; border-radius: 14px; padding: 13px 16px; margin: 0 0 1rem 0;
+  border: 1px solid var(--line); border-left-width: 5px; background: #fff; box-shadow: var(--shadow); }
+.notice .n-ico { flex: none; margin-top: 1px; }
+.notice .n-text { color: var(--text); font-size: .92rem; line-height: 1.5; }
+.notice-navy { border-left-color: var(--navy); background: #F4F7FD; } .notice-navy .n-ico { color: var(--navy); }
+.notice-amber { border-left-color: #D9A100; background: #FFF9E8; } .notice-amber .n-ico { color: #B07A00; }
+.notice-red { border-left-color: var(--red); background: #FFF5F6; } .notice-red .n-ico { color: var(--red); }
+.notice-green { border-left-color: var(--green); background: #F2FAF5; } .notice-green .n-ico { color: var(--green); }
+.stepper { display: flex; gap: 10px; margin: 0 0 1rem 0; }
+.stp { flex: 1; display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--line); border-radius: 12px;
+  padding: 10px 14px; color: var(--muted); font-weight: 600; font-size: .9rem; }
+.stp-n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--blue-100); color: var(--navy);
+  font-size: .8rem; font-weight: 750; flex: none; }
+.stp.on { border-color: var(--navy); color: var(--navy-800); box-shadow: 0 0 0 3px rgba(20,48,107,.10); }
+.stp.on .stp-n { background: var(--navy); color: #fff; }
+.stp.done { color: var(--navy-800); } .stp.done .stp-n { background: var(--green); color: #fff; }
+.chip-row { display: flex; gap: 8px; flex-wrap: wrap; margin: .2rem 0 .6rem 0; }
+.fchip { display: inline-flex; align-items: center; gap: 6px; background: var(--blue-50); border: 1px solid var(--blue-200);
+  color: var(--navy-800); border-radius: 999px; padding: 4px 11px; font-size: .8rem; font-weight: 600; }
+
+/* traffic strip (replay) */
+.strip { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 5px; margin: .3rem 0 .6rem 0; }
+.strip .cell { aspect-ratio: 1.6 / 1; border-radius: 4px; display: block; transition: transform .1s; }
+.strip .cell:hover { transform: scale(1.25); }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .78rem; color: var(--muted); }
+.legend .lg { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+.tbl { width: 100%; border-collapse: collapse; font-size: .9rem; margin: .2rem 0 .4rem 0; }
+.tbl th { text-align: left; color: var(--muted); font-weight: 650; font-size: .76rem; text-transform: uppercase; letter-spacing: .06em;
+  padding: 8px 10px; border-bottom: 2px solid var(--line); }
+.tbl td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--text); line-height: 1.45; }
+.tbl tr:last-child td { border-bottom: none; }
+.verdict { flex-wrap: wrap; }
+.v-text { min-width: 230px; flex: 1 1 230px; }
+.v-chips { flex: 0 1 auto; }

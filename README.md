@@ -31,8 +31,12 @@ relies on these numbers:
 
 1. **IAT carries the result.** One feature, inter-arrival time, takes three near-constant
    values that line up with the traffic groups. Removing it drops 8-class macro-F1 from
-   87.8 % to 66.9 % and roughly doubles the false-alarm rate. It may be a capture
-   artefact; the cause was not verified. A "no IAT" model is shipped for comparison.
+   87.8 % to 66.9 % and roughly doubles the false-alarm rate. A technical audit
+   ([docs/AUDIT.md](docs/AUDIT.md)) found no train/test overlap and exact reproducibility,
+   but showed that IAT's *fine* values act almost like a capture identifier: stress tests that
+   hold out whole IAT buckets give 43 % to 62 % macro-F1 (harsh and confounded, so a lower
+   bound). **Treat 87.8 % as an upper estimate for unseen networks.** The cause of the IAT
+   behaviour was not verified. An IAT-free model is shipped for comparison.
 2. **Accuracy depends on the class mix.** On the natural mix, where DDoS is 74 % of
    rows, accuracy is 99.5 % but the false-alarm rate is still 11.5 % (checked on a
    separate sample, see the write-up). A "99 % accuracy" headline mostly measures the
@@ -71,13 +75,14 @@ needed to redo the experiments.
 
 | Page | What it does |
 |---|---|
-| Dashboard | Flows scored, threats flagged, threat share, attack mix, recent alerts |
+| Dashboard | Flows scored, threats flagged, threat share, attack mix, threat-severity chart, recent alerts |
 | Single prediction | Normal / malicious / random held-out sample, editable values, verdict, attack class, threat score, confidence, latency |
 | Bulk CSV | Validates columns and types, scores the file, highlights threats, downloads results |
 | Traffic replay | Plays held-out recorded flows through the detector at 1–500 flows/s with live alerts |
 | Model comparison | Accuracy against size and latency, full metric tables, per-class recall, confusion matrices |
 | Explainability | Top contributing features, decision path through the tree, global importance |
-| Logs | Every prediction in SQLite, searchable by text, verdict, class, source and date; CSV export |
+| Logs | Every prediction in SQLite, searchable by text, verdict, class, severity, source and date; CSV export |
+| Data audit | The evidence from `scripts/audit.py`: checks that passed, the IAT finding, stress tests, limitations |
 
 The sidebar switches between the shipped detectors (default marked ★).
 
@@ -88,6 +93,10 @@ evaluation results and prediction code are untouched. The previous interface is 
 `backups/ui_v1/` (run it with `Start_IoTShield_Previous_UI.bat`); it is also commit `e83175c`
 in the git history.
 
+Threat severity (Critical, High, Medium, Low, Clear) is a band of the threat score, 1 minus the
+probability of Benign: it expresses model confidence, not attack impact.
+
+Studying for a viva? See [docs/VIVA_GUIDE.md](docs/VIVA_GUIDE.md) (concepts and 65 questions with answers).
 Presenting it? See [docs/DEMO.md](docs/DEMO.md) for how to test it, an 8–10 minute demo script and
 likely questions with honest answers. Screenshots are in `docs/screenshots/`.
 
@@ -106,11 +115,11 @@ iotshield/            library
   logger.py           Logger          SQLite prediction history
 app/                  Streamlit app (streamlit_app.py + views/)
 scripts/              prepare_data, run_experiments, train_final, make_figures,
-                      make_tables, external_check
-tests/                54 tests (pytest)
+                      make_tables, external_check, audit
+tests/                59 tests (pytest)
 models/               shipped joblib bundles + registry.json
 results/              benchmark outputs (runs, summary, profile, tuning, ROC, MI)
-docs/                 WRITEUP.md, architecture.svg/.png, figures/, results_tables.md
+docs/                 WRITEUP.md, AUDIT.md, VIVA_GUIDE.md, DEMO.md, architecture, figures/, results_tables.md
 data/README.md        data source, sampling and split definitions
 ```
 
@@ -139,6 +148,9 @@ labels are present. Details, the sampling plan and the class table are in
 Canadian Institute for Cybersecurity, University of New Brunswick.
 
 ## Limitations
+
+- **IAT shortcut.** See finding 1 above and [docs/AUDIT.md](docs/AUDIT.md): the headline macro-F1
+  probably overstates generalisation to a new network.
 
 - Rows are split at random, so flows from the same capture session fall on both sides of
   every split. This probably flatters all models; no session-level split was possible

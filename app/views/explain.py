@@ -29,6 +29,16 @@ st.caption(f"Explaining: {st.session_state.get('record_source')} (shared with th
            + (f" · true class **{truth}**" if truth else ""))
 common.verdict_block(pred.verdict, pred.attack_class, pred.threat_score)
 
+top_feats = ex["contributions"].head(10)
+ups = top_feats[top_feats["contribution"] > 0.01]["feature"].head(3).tolist()
+downs = top_feats[top_feats["contribution"] < -0.01]["feature"].head(2).tolist()
+if ups:
+    txt = (f"**In plain English:** the model predicts **{ex['predicted_class']}** mainly because of "
+           f"{', '.join(f'**{f}**' for f in ups)}"
+           + (f"; {', '.join(f'**{f}**' for f in downs)} pulled the other way" if downs else "")
+           + f". The contributions add up to the model's probability of {ex['probability']:.2f}.")
+    common.notice(txt, tone="navy", ico="trend")
+
 left, right = st.columns(2, gap="medium")
 with left, common.card("contrib"):
     common.card_title("Top contributing features", "What pushed this verdict up or down", "bars")
@@ -96,9 +106,9 @@ bars = alt.Chart(imp).mark_bar(color=common.SERIES, height=18, cornerRadiusEnd=5
 st.altair_chart(common.style(bars.properties(height=max(240, 30 * len(imp) + 70))), width="stretch")
 imp_card.__exit__(None, None, None)
 if "IAT" in imp["feature"].tolist()[:3]:
-    st.warning("IAT ranks near the top. In this dataset it takes only three near-constant "
-               "values that line up with the traffic groups, which looks like a capture or "
-               "extraction artefact rather than behaviour (cause not verified), so part of this "
-               "model's accuracy may not carry over to other networks. Compare with the "
-               "'no IAT' model in the sidebar.",
-               icon=":material/warning:")
+    common.notice(
+        "**IAT ranks near the top, and that is a warning sign.** In this dataset the IAT value of a flow "
+        "works almost like a capture identifier: rounding it to a coarse grid already identifies the "
+        "34-way label of 78 % of flows (17 % by chance). Part of this model's accuracy may therefore not "
+        "carry over to other networks. Compare with the *no IAT* model in the sidebar and see the "
+        "*Data audit* page.", tone="amber", ico="gauge")

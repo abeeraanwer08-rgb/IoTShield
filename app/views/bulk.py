@@ -19,6 +19,7 @@ common.page_header(
     f"required ({len(det.selected)} for **{common.model_label(det)}**); extra columns such as a "
     "`label` are kept and ignored.", "file")
 
+STEPS = ["Upload", "Validate", "Results"]
 with common.card("upload"):
     common.card_title("Input file", "Drop a CSV, or use the held-out demo file", "database")
     c1, c2 = st.columns([3, 2], gap="large")
@@ -43,10 +44,21 @@ elif use_demo:
     raw = df.to_csv(index=False).encode()
 
 if df is None:
+    common.stepper(STEPS, 0)
     st.info("Upload a CSV or switch on the demo file.")
+    with st.expander("Which columns are required?"):
+        st.write(f"The {len(det.selected)} feature columns this model reads (CICIoT2023 names):")
+        common.render('<div class="chip-row">' + "".join(
+            f'<span class="fchip">{common.html.escape(f)}</span>' for f in det.selected) + "</div>")
+        st.caption("Download the 5-row template above for a correctly formatted example.")
     st.stop()
 
 X, report = det.validate(df)
+common.stepper(STEPS, 1 if not report.ok else 2)
+common.render('<div class="chip-row">'
+              f'<span class="fchip">{common.html.escape(str(name))}</span>'
+              f'<span class="fchip">{len(df):,} rows</span><span class="fchip">{df.shape[1]} columns</span>'
+              f'<span class="fchip">{len(raw) / 1024:,.0f} KB</span></div>')
 common.card_title("Validation", None, "check")
 for level, msg in report.messages():
     getattr(st, level)(msg)
@@ -65,6 +77,7 @@ if truth_col is None and C.LABEL_COL in df:
         lambda v: C.LABEL_TO_GROUP_CI.get(str(v).strip().lower()))
     truth_col = "true_class"
 
+out.insert(1, "severity", common.severity_of(out["threat_score"]).to_numpy())
 n, threats = len(out), int((out["verdict"] == "Malicious").sum())
 common.card_title("Results", f"{name}", "bars")
 rate = n / max(total_ms, 1e-6) * 1000
@@ -91,7 +104,8 @@ if key not in logged:
     logged.add(key)
     st.toast(f"Logged {n:,} predictions from {name}")
 
-with common.card("dist"):
+d1, d2 = st.columns([3, 2], gap="medium")
+with d1, common.card("dist"):
     common.card_title("Predicted classes", "Benign in green, every attack class in red", "layers")
     dist = out["attack_class"].value_counts().reindex(C.CLASSES_8, fill_value=0) \
         .rename_axis("class").reset_index(name="flows")
@@ -104,11 +118,22 @@ with common.card("dist"):
                                 alt.value(common.CRITICAL)))
         + bars.mark_text(align="left", dx=6, color=common.INK, fontWeight="bold").encode(
             text=alt.Text("flows:Q", format=","))).properties(height=290)), width="stretch")
+with d2, common.card("sev"):
+    common.card_title("Threat severity", "Band of each flow's threat score", "gauge")
+    sv = out["severity"].value_counts().reindex(common.SEVERITY_ORDER, fill_value=0) \
+        .rename_axis("severity").reset_index(name="flows")
+    sv["share"] = sv["flows"] / max(1, sv["flows"].sum())
+    sb = alt.Chart(sv).mark_bar(cornerRadiusEnd=5, height=26).encode(
+        y=alt.Y("severity:N", sort=common.SEVERITY_ORDER, title=None, axis=alt.Axis(labelFontSize=13)),
+        x=alt.X("flows:Q", title="Flows"),
+        color=alt.Color("severity:N", scale=common.severity_scale(), legend=None),
+        tooltip=["severity", alt.Tooltip("flows:Q", format=","), alt.Tooltip("share:Q", format=".1%")])
+    st.altair_chart(common.style(sb.properties(height=290)), width="stretch")
 
 only = st.toggle("Show threats only", value=False)
 view = out[out["verdict"] == "Malicious"] if only else out
 limit = 1000
-lead = ["verdict", "attack_class", "threat_score", "confidence"] + ([truth_col] if truth_col else [])
+lead = ["verdict", "severity", "attack_class", "threat_score", "confidence"] + ([truth_col] if truth_col else [])
 cols = lead + [c for c in det.selected if c in view] + \
     [c for c in view.columns if c not in lead and c not in det.selected]
 shown = view[cols].head(limit)
@@ -119,7 +144,13 @@ def highlight(row):
     return [color] * len(row)
 
 
-st.dataframe(shown.style.apply(highlight, axis=1).format(precision=4), hide_index=True,
+def sev_cell(v):
+    return (f"color: {common.SEVERITY_COLORS[v]}; font-weight: 700; "
+            f"background-color: {common.SEVERITY_BG[v]}")
+
+
+st.dataframe(shown.style.apply(highlight, axis=1).map(sev_cell, subset=["severity"])
+             .format(precision=4), hide_index=True,
              width="stretch", height=420,
              column_config={"threat_score": st.column_config.ProgressColumn(
                  "threat_score", min_value=0.0, max_value=1.0, format="%.2f")})

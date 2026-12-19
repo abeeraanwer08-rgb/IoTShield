@@ -84,24 +84,49 @@ def live() -> None:
         st.info("Press **Start** to begin the replay.")
         return
 
+    rows["severity"] = common.severity_of(rows["threat_score"]).to_numpy()
+    alerts = rows[rows["verdict"] == "Malicious"]
+    last = rows.iloc[-1]
+
+    top_l, top_r = st.columns([1, 1], gap="medium")
+    with top_l:
+        st.caption(f"Latest flow: #{int(last['flow'])} (true class {last['true_class']})")
+        common.verdict_block(last["verdict"], last["attack_class"], float(last["threat_score"]))
+    with top_r, common.card("strip"):
+        common.card_title("Traffic strip", "The last 120 flows, oldest to newest. Each square is one "
+                          "flow, coloured by severity; hover for details.", "activity")
+        cells = "".join(
+            f'<span class="cell" style="background:{common.SEVERITY_COLORS[r.severity]}" '
+            f'title="flow {int(r.flow)} · {common.html.escape(str(r.attack_class))} · '
+            f'{r.severity} · score {r.threat_score:.2f}"></span>' for r in rows.tail(120).itertuples())
+        legend = "".join(f'<span class="lg"><i style="background:{common.SEVERITY_COLORS[n]}"></i>{n}</span>'
+                         for n in common.SEVERITY_ORDER)
+        common.render(f'<div class="strip">{cells}</div><div class="legend">{legend}</div>')
+
     recent = rows.tail(300)
     with common.card("stream"):
-        common.card_title("Threat score over time", "Last 300 flows. Red dots are alerts "
-                          "(predicted malicious); hover a dot for details.", "trend")
+        common.card_title("Threat score over time", "Last 300 flows, coloured by severity. "
+                          "Drag on the chart area to inspect, hover a point for its details.", "trend")
         base = alt.Chart(recent).encode(x=alt.X("flow:Q", title="Flow #"))
-        line = base.mark_line(color=common.SERIES, strokeWidth=1.8, interpolate="monotone").encode(
-            y=alt.Y("threat_score:Q", scale=alt.Scale(domain=[0, 1.02]), title="Threat score"))
-        dots = base.transform_filter("datum.verdict == 'Malicious'").mark_point(
-            filled=True, size=55, color=common.CRITICAL, stroke="white", strokeWidth=1).encode(
+        line = base.mark_line(color="#C9D6EE", strokeWidth=1.4).encode(
+            y=alt.Y("threat_score:Q", scale=alt.Scale(domain=[0, 1.04]), title="Threat score"))
+        dots = base.mark_point(filled=True, opacity=0.95, stroke="white", strokeWidth=1).encode(
             y="threat_score:Q",
-            tooltip=["flow", "attack_class", "true_class", alt.Tooltip("threat_score:Q", format=".2f")])
-        st.altair_chart(common.style((line + dots).properties(height=340)), width="stretch")
+            size=alt.condition("datum.verdict == 'Malicious'", alt.value(70), alt.value(34)),
+            color=alt.Color("severity:N", scale=common.severity_scale(),
+                            legend=alt.Legend(orient="bottom", title="Severity")),
+            tooltip=["flow", "attack_class", "severity", "true_class",
+                     alt.Tooltip("threat_score:Q", format=".2f")])
+        st.altair_chart(common.style((line + dots).properties(height=360)), width="stretch")
 
     left, right = st.columns([3, 2], gap="medium")
     with left, common.card("live"):
         common.card_title("Live alerts", "Newest first", "shield-alert")
-        st.dataframe(alerts.iloc[::-1].head(12)[["flow", "attack_class", "threat_score",
-                                                 "true_class", "true_label", "latency_ms"]],
+        st.dataframe(alerts.iloc[::-1].head(12)[["flow", "severity", "attack_class", "threat_score",
+                                                 "true_class", "true_label", "latency_ms"]]
+                     .style.map(lambda v: f"color: {common.SEVERITY_COLORS[v]}; font-weight: 700; "
+                                          f"background-color: {common.SEVERITY_BG[v]}",
+                                subset=["severity"]),
                      hide_index=True, width="stretch",
                      column_config={
                          "threat_score": st.column_config.ProgressColumn(

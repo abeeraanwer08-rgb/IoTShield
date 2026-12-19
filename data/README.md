@@ -66,3 +66,10 @@ class mix, in random order. The shipped models were trained on split 0's
 training rows, so the app's samples, bulk demo and traffic replay are flows those
 models never saw. Columns: the 46 features, `label` (34-way), `group` (8-way)
 and `is_malicious`.
+
+## Audit note
+
+`scripts/audit.py` (results in `results/audit.json`, discussion in `docs/AUDIT.md`) checked this
+sample: 0 exact duplicates, 0 rows shared between train and test in any of the five splits, and
+no capture or session identifier is retained, so splits are by row. The IAT feature behaves
+almost like a capture identifier (see `docs/AUDIT.md`); the cause was not verified.

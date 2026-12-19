@@ -16,6 +16,12 @@ common.page_header(
     f"Flow-level intrusion detection for IoT gateways, running the **{det.name}** model.",
     "gauge")
 
+common.notice(
+    "**Read the benchmark numbers with care.** They come from random row splits of one dataset, and the "
+    "**IAT** feature behaves almost like a capture identifier (the *Data audit* page shows the evidence). "
+    "Without IAT the macro-F1 is about 67 % instead of 88 %, and on unseen captures it may be lower still.",
+    tone="amber", ico="gauge")
+
 m = det.bundle.get("metrics", {})
 prof = det.bundle.get("profile", {})
 rec = m.get("per_class_recall", {})
@@ -131,14 +137,22 @@ with left, common.card("mix"):
         labels = base.mark_text(align="left", dx=6, color=common.INK, fontWeight="bold").encode(
             text="flows:Q")
         st.altair_chart(common.style((bars + labels).properties(height=300)), width="stretch")
-with right, common.card("source"):
-    common.card_title("By source", "Where the scored flows came from", "list")
-    src = pd.DataFrame(sorted(stats["by_source"].items(), key=lambda x: -x[1]),
-                       columns=["source", "flows"])
-    st.dataframe(src, hide_index=True, width="stretch")
-    st.caption(f"Benign verdicts: {benign:,}")
+with right, common.card("severity"):
+    common.card_title("Threat severity", "Band of the threat score of every logged flow", "gauge")
+    allp = log.search(limit=20000)
+    sv = common.severity_of(allp["threat_score"]).value_counts().reindex(common.SEVERITY_ORDER, fill_value=0) \
+        .rename_axis("severity").reset_index(name="flows")
+    sv["share"] = sv["flows"] / max(1, sv["flows"].sum())
+    sb = alt.Chart(sv).mark_bar(cornerRadiusEnd=5, height=26).encode(
+        y=alt.Y("severity:N", sort=common.SEVERITY_ORDER, title=None, axis=alt.Axis(labelFontSize=13)),
+        x=alt.X("flows:Q", title="Flows"),
+        color=alt.Color("severity:N", scale=common.severity_scale(), legend=None),
+        tooltip=["severity", alt.Tooltip("flows:Q", format=","), alt.Tooltip("share:Q", format=".1%")])
+    st.altair_chart(common.style(sb.properties(height=300)), width="stretch")
+    st.caption(f"Benign verdicts: {benign:,} · severity is a confidence band, not an impact rating.")
 
-with common.card("alerts"):
+left, right = st.columns([3, 2], gap="medium")
+with left, common.card("alerts"):
     common.card_title("Recent alerts", "The 15 newest flows flagged as malicious", "shield-alert")
     alerts = log.recent_alerts(15)
     if alerts.empty:
@@ -155,3 +169,10 @@ with common.card("alerts"):
                 "confidence": st.column_config.NumberColumn("Confidence", format="%.2f"),
                 "true_label": "True class",
             })
+
+with right, common.card("source"):
+    common.card_title("By source", "Where the scored flows came from", "list")
+    src = pd.DataFrame(sorted(stats["by_source"].items(), key=lambda x: -x[1]),
+                       columns=["source", "flows"])
+    st.dataframe(src, hide_index=True, width="stretch")
+

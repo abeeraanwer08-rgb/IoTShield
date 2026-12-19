@@ -19,6 +19,7 @@ with common.card("filters"):
     verdict = f2.selectbox("Verdict", ["All", "Malicious", "Benign"])
     classes = f3.multiselect("Predicted class", C.CLASSES_8)
     sources = f4.multiselect("Source", sorted(log.stats()["by_source"]))
+    sev_sel = st.multiselect("Severity", common.SEVERITY_ORDER, placeholder="Any severity")
     d1, d2, _ = st.columns([1, 1, 2])
     start = d1.date_input("From", value=date.today() - timedelta(days=30))
     end = d2.date_input("To", value=date.today())
@@ -30,6 +31,9 @@ df = log.search(
     until=datetime.combine(end, time.max, tzinfo=timezone.utc).isoformat(),
     limit=20000)
 
+df.insert(4, "severity", common.severity_of(df["threat_score"]).to_numpy())
+if sev_sel:
+    df = df[df["severity"].isin(sev_sel)]
 n_mal = int((df["verdict"] == "Malicious").sum()) if len(df) else 0
 common.kpi_cards([
     dict(label="Matching predictions", value=f"{len(df):,}", icon="database", tone="navy",
@@ -42,7 +46,10 @@ common.kpi_cards([
 
 with common.card("table"):
     common.card_title("Prediction history", None, "file")
-    st.dataframe(df.drop(columns=["features"]), hide_index=True, width="stretch", height=480,
+    st.dataframe(df.drop(columns=["features"]).style.map(
+        lambda v: f"color: {common.SEVERITY_COLORS[v]}; font-weight: 700; "
+                  f"background-color: {common.SEVERITY_BG[v]}", subset=["severity"]),
+                 hide_index=True, width="stretch", height=480,
                  column_config={
                      "ts": st.column_config.DatetimeColumn("Time (UTC)", format="YYYY-MM-DD HH:mm:ss"),
                      "threat_score": st.column_config.ProgressColumn("threat score", min_value=0.0,

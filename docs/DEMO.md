@@ -10,7 +10,7 @@ A plain-English guide for a live presentation (about 8–10 minutes).
    - By hand: `pip install -r requirements.txt` then `streamlit run app/streamlit_app.py`
 2. Open <http://localhost:8501>. The Dashboard should show four navy and white cards at the top and the
    sidebar should say **RandomForest-small ★**.
-3. Run the tests once so you can say "all pass": `python -m pytest` (54 tests, under a minute).
+3. Run the tests once so you can say "all pass": `python -m pytest` (59 tests, under a few minutes).
 4. Keep `data/demo/holdout_traffic.csv` handy. It is the file for the Bulk CSV page.
 5. Do not clear the logs before you start. Clearing is part of the demo (step 7).
 
@@ -21,7 +21,7 @@ If something looks wrong, refresh the browser. Everything the app needs is in th
 
 | What | How | Expected |
 |---|---|---|
-| Unit and app tests | `python -m pytest` | 54 passed |
+| Unit and app tests | `python -m pytest` | 59 passed |
 | Every page opens | The tests drive all 7 pages with Streamlit's `AppTest` | No exceptions |
 | Single prediction | Single prediction page, click **Malicious sample** | Red card, an attack class, threat score near 1 |
 | Benign flow | Click **Normal sample** | Green "Benign traffic" card |
@@ -85,8 +85,24 @@ macro-F1 is 87.8%. Web attacks and brute-force are about 58% recall.
 
 **What is the IAT feature and why does it matter?**
 Without it, macro-F1 falls from 87.8% to 66.9%. Its values cluster in three near-constant
-levels that line up with the traffic groups, which looks like a capture artefact. I did not
-verify the cause, so I report it as a warning: a real deployment might not see the same values.
+levels that line up with the traffic groups, and the audit (`docs/AUDIT.md`, app page
+**Data audit**) shows that its *fine* values act almost like a capture identifier: coarsening
+IAT to its three levels gives the same score as removing it, and 1e4-wide IAT buckets predict the
+34-way label with 77.5% purity (chance 16%). I did not verify why. So the 87.8% probably
+overstates performance on an unseen network; stress tests that hold out whole IAT buckets give
+43% to 62%, which are harsh and confounded, so the true figure is unknown.
+
+**Did you check for data leakage?**
+Yes, with `scripts/audit.py`. No row is in both train and test (5 splits), there are no
+duplicate rows across the split, mutual information and preprocessing are fitted on training
+rows only, and 30 of 30 retrained configurations reproduce the stored metrics. What I found is
+not leakage in that sense but a shortcut feature plus random row splits (see above). I did
+not retrain: there was no bug to fix, so I kept the results and corrected the claims.
+
+**What do the severity levels mean?**
+They are bands of the threat score (1 minus the probability of Benign): Critical at least
+0.90, High at least 0.70, Medium at least 0.50, Low at least 0.20, Clear below. They show
+how sure the model is, not how damaging the attack is.
 
 **Why not use all 46 features, or only 10?**
 I tested 46, 20, 15 and 10 using mutual information. Going from 46 to 10 costs about 2.5 F1
@@ -108,6 +124,8 @@ The table is a clean single-thread benchmark. Inside Streamlit there is extra ov
 Yes, on a separate 150k sample I was given (rows already seen removed): accuracy 99.5%,
 6-class macro-F1 91.4%. That sample has no Web or brute-force rows left, so it flatters the
 model. It is a sanity check, not a replacement for the main benchmark.
+
+Full list of 60+ viva questions with answers: [VIVA_GUIDE.md](VIVA_GUIDE.md).
 
 ## 5. If something goes wrong
 

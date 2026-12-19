@@ -34,6 +34,15 @@ with common.card("controls"):
                                   required=True,
                                   format_func={"f1_macro": "Macro-F1", "accuracy": "Accuracy"}.get)
 
+if variant == "all":
+    common.notice("**These scores include the IAT feature.** In this dataset IAT behaves almost like a capture "
+                  "identifier, so scores on unseen networks may be lower. Switch to *Without IAT* to see the "
+                  "weaker but less suspicious numbers, and read the *Data audit* page.", tone="amber", ico="gauge")
+else:
+    common.notice("**IAT is removed.** Scores drop sharply (about 20 points for 8-class macro-F1) and false "
+                  "positives roughly double. Other features may still carry capture-specific signals, so even "
+                  "these numbers are not a guarantee for unseen networks.", tone="navy", ico="shield")
+
 d = summ[(summ.task == task) & (summ.variant == variant)].copy()
 d["Model"] = d["model"]
 d["Feature set"] = d["features"]
@@ -136,6 +145,11 @@ tbl = pd.DataFrame({
     "Recall %": pm("recall_macro"), "Macro-F1 %": pm("f1_macro"), "FPR %": pm("fpr"),
     "ROC-AUC": pm("roc_auc", pct=False),
     "Size KB": d["size_kb_mean"].round(1), "Latency ms": d["latency_ms_median"].round(3),
+    "Edge budget": np.where(
+        (d["size_kb_mean"] <= C.EDGE_MAX_SIZE_KB) & (d["latency_ms_median"] <= C.EDGE_MAX_LATENCY_MS),
+        "✓ fits", np.where(d["size_kb_mean"] > C.EDGE_MAX_SIZE_KB,
+                           np.where(d["latency_ms_median"] > C.EDGE_MAX_LATENCY_MS,
+                                    "✗ size + latency", "✗ size"), "✗ latency")),
     "p95 ms": d["latency_ms_p95"].round(3),
     "Flows/s (batch)": d["throughput_per_s"].round(0).astype("Int64"),
     "RAM KB": d["ram_model_kb"].round(0).astype("Int64"),

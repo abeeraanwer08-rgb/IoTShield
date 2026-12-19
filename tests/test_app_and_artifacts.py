@@ -42,7 +42,7 @@ def test_every_registered_model_loads():
 
 
 PAGES = ["views/dashboard.py", "views/single.py", "views/bulk.py", "views/replay.py",
-         "views/compare.py", "views/explain.py", "views/logs.py"]
+         "views/compare.py", "views/explain.py", "views/logs.py", "views/audit.py"]
 
 
 @needs_artifacts
@@ -72,3 +72,50 @@ def test_single_prediction_flow_logs_a_row(tmp_path, monkeypatch):
     assert at.session_state["last_pred"].verdict in ("Benign", "Malicious")
     from iotshield.logger import Logger
     assert Logger(db).stats()["total"] >= 1
+
+
+def test_severity_bands_follow_threat_score():
+    import sys
+    sys.path.insert(0, str(C.ROOT / "app"))
+    import common
+    cases = {0.0: "Clear", 0.19: "Clear", 0.20: "Low", 0.49: "Low", 0.50: "Medium",
+             0.69: "Medium", 0.70: "High", 0.89: "High", 0.90: "Critical", 1.0: "Critical"}
+    for score, name in cases.items():
+        assert common.severity(score) == name, score
+    assert list(common.severity_of([0.05, 0.95])) == ["Clear", "Critical"]
+
+
+@pytest.mark.skipif(not (C.RESULTS_DIR / "audit.json").exists(), reason="run scripts/audit.py")
+def test_audit_file_records_exact_reproduction():
+    a = json.loads((C.RESULTS_DIR / "audit.json").read_text())
+    assert {"split_rows", "reproduction", "mutual_information", "iat_structure"} <= set(a)
+    rep = pd.read_csv(C.RESULTS_DIR / "audit_reproduction.csv")
+    assert len(rep) == 30
+    assert rep["max_abs_diff"].max() < 1e-9
+
+
+@needs_artifacts
+def test_bulk_demo_file_flow_adds_severity_column(tmp_path, monkeypatch):
+    from streamlit.testing.v1 import AppTest
+    monkeypatch.setenv("IOTSHIELD_DB", str(tmp_path / "app.db"))
+    at = AppTest.from_file(str(C.ROOT / "app" / "streamlit_app.py"), default_timeout=90)
+    at.run()
+    at.switch_page("views/bulk.py")
+    at.run()
+    at.toggle[0].set_value(True).run()
+    assert not at.exception, at.exception
+    assert len(at.dataframe) >= 1
+    assert "severity" in at.dataframe[-1].value.columns
+
+
+@needs_artifacts
+def test_replay_start_and_reset(tmp_path, monkeypatch):
+    from streamlit.testing.v1 import AppTest
+    monkeypatch.setenv("IOTSHIELD_DB", str(tmp_path / "app.db"))
+    at = AppTest.from_file(str(C.ROOT / "app" / "streamlit_app.py"), default_timeout=90)
+    at.run()
+    at.switch_page("views/replay.py")
+    at.run()
+    assert not at.exception, at.exception
+    labels = [b.label for b in at.button]
+    assert any("Reset" in l for l in labels), labels

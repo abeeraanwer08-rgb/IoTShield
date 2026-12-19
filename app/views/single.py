@@ -67,14 +67,21 @@ with right:
     else:
         common.verdict_block(pred.verdict, pred.attack_class, pred.threat_score)
         malicious = pred.verdict != C.BENIGN
+        sev = common.severity(pred.threat_score)
+        sev_icon = "shield-check" if sev in ("Clear", "Low") else "shield-alert"
         common.kpi_cards([
-            dict(label="Attack class", value=pred.attack_class, icon="shield-alert" if malicious
-                 else "shield-check", tone="red" if malicious else "green", sub="predicted"),
-            dict(label="Threat score", value=f"{pred.threat_score:.3f}", icon="gauge",
-                 tone="red" if malicious else "green", sub="1 − P(Benign)",
-                 help="Probability that the flow is malicious (1 − P(Benign))."),
+            dict(label="Attack class", value=pred.attack_class, icon=sev_icon,
+                 tone="red" if malicious else "green", sub="predicted class"),
+            dict(label="Severity", value=sev, icon="gauge",
+                 tone="green" if sev == "Clear" else ("navy" if sev == "Low" else "red"),
+                 sub="band of the threat score",
+                 help="Critical >= 0.90, High >= 0.70, Medium >= 0.50, Low >= 0.20, Clear below. "
+                      "A confidence band of the model's output, not an impact assessment."),
         ])
         common.kpi_cards([
+            dict(label="Threat score", value=f"{pred.threat_score:.3f}", icon="percent",
+                 tone="red" if malicious else "green", sub="1 − P(Benign)",
+                 help="Probability that the flow is malicious (1 − P(Benign))."),
             dict(label="Confidence", value=f"{pred.confidence:.3f}", icon="target", tone="navy",
                  sub="P(predicted class)", help="Probability of the predicted class."),
             dict(label="Latency", value=f"{pred.latency_ms:.3f} ms", icon="clock", tone="navy",
