@@ -1,0 +1,9 @@
+,Benign,DDoS,DoS,Recon,Web,BruteForce,Spoofing,Mirai
+Benign,397,1,0,38,2,0,42,0
+DDoS,3,395,77,3,0,0,2,0
+DoS,0,75,398,5,0,0,2,0
+Recon,55,2,1,384,0,0,38,0
+Web,2,0,0,41,7,0,30,0
+BruteForce,4,0,0,21,1,9,6,0
+Spoofing,77,0,0,65,0,0,338,0
+Mirai,0,0,2,1,0,0,3,474

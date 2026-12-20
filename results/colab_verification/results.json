@@ -1,0 +1,356 @@
+{
+  "environment": {
+    "python": "3.13.18",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "scikit_learn": "1.10.0",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "joblib": "1.6.0",
+    "processor": "x86_64"
+  },
+  "trained_parameters": {
+    "RandomForest-small": "RandomForestClassifier: 3 trees, 1,533 nodes",
+    "DecisionTree-pruned": "DecisionTreeClassifier: 409 nodes",
+    "MLP": "MLPClassifier: 5,248 weights, 66 epochs",
+    "DecisionTree": "DecisionTreeClassifier: 11,125 nodes",
+    "GaussianNB": "GaussianNB: class means (8, 46)",
+    "RandomForest-small (no IAT)": "RandomForestClassifier: 3 trees, 1,533 nodes"
+  },
+  "models": [
+    {
+      "model": "RandomForest-small",
+      "size_kb": 74.2,
+      "accuracy_8class": 0.9220259913362212,
+      "macro_f1_8class": 0.8767739614734398,
+      "accuracy_attack_vs_benign": 0.9633455514828391,
+      "attack_detection_rate": 0.9742165807219357,
+      "false_alarm_rate": 0.09375,
+      "median_latency_ms": 0.7941745,
+      "p95_latency_ms": 1.0849089,
+      "bulk_flows_per_s": 17655.669288946363,
+      "stored_macro_f1_5_splits": 0.8776835250071086
+    },
+    {
+      "model": "DecisionTree-pruned",
+      "size_kb": 22.7,
+      "accuracy_8class": 0.9220259913362212,
+      "macro_f1_8class": 0.8784260126510708,
+      "accuracy_attack_vs_benign": 0.9583472175941353,
+      "attack_detection_rate": 0.9718365727885759,
+      "false_alarm_rate": 0.1125,
+      "median_latency_ms": 0.2728775,
+      "p95_latency_ms": 0.32401735000000004,
+      "bulk_flows_per_s": 1810321.0620389364,
+      "stored_macro_f1_5_splits": 0.8760412592231759
+    },
+    {
+      "model": "MLP",
+      "size_kb": 56.2,
+      "accuracy_8class": 0.9196934355214929,
+      "macro_f1_8class": 0.8679987488093241,
+      "accuracy_attack_vs_benign": 0.9606797734088637,
+      "attack_detection_rate": 0.9734232447441491,
+      "false_alarm_rate": 0.10625,
+      "median_latency_ms": 0.9062175,
+      "p95_latency_ms": 1.47011615,
+      "bulk_flows_per_s": 113047.91841714832,
+      "stored_macro_f1_5_splits": 0.868362279141299
+    },
+    {
+      "model": "DecisionTree",
+      "size_kb": 215.6,
+      "accuracy_8class": 0.915361546151283,
+      "macro_f1_8class": 0.8569488578206713,
+      "accuracy_attack_vs_benign": 0.9603465511496168,
+      "attack_detection_rate": 0.9781832606108687,
+      "false_alarm_rate": 0.13333333333333333,
+      "median_latency_ms": 0.26440699999999995,
+      "p95_latency_ms": 0.34296730000000014,
+      "bulk_flows_per_s": 1463584.7340455367,
+      "stored_macro_f1_5_splits": 0.8603875401055884
+    },
+    {
+      "model": "GaussianNB",
+      "size_kb": 7.0,
+      "accuracy_8class": 0.5624791736087971,
+      "macro_f1_8class": 0.49344575145000374,
+      "accuracy_attack_vs_benign": 0.8427190936354548,
+      "attack_detection_rate": 0.8845696152320508,
+      "false_alarm_rate": 0.3770833333333333,
+      "median_latency_ms": 0.595463,
+      "p95_latency_ms": 0.83146945,
+      "bulk_flows_per_s": 185024.41600936555,
+      "stored_macro_f1_5_splits": 0.4848459515185198
+    },
+    {
+      "model": "RandomForest-small (no IAT)",
+      "size_kb": 86.0,
+      "accuracy_8class": 0.8003998667110963,
+      "macro_f1_8class": 0.6759193654535078,
+      "accuracy_attack_vs_benign": 0.9253582139286904,
+      "attack_detection_rate": 0.9440698135660452,
+      "false_alarm_rate": 0.17291666666666666,
+      "median_latency_ms": 0.77381,
+      "p95_latency_ms": 0.88040105,
+      "bulk_flows_per_s": 974584.8028422414,
+      "stored_macro_f1_5_splits": 0.6687046393610737
+    }
+  ],
+  "default": "RandomForest-small",
+  "default_per_class": [
+    {
+      "class": "Benign",
+      "support": 480,
+      "precision": 0.87,
+      "recall": 0.90625,
+      "f1": 0.8877551020408163
+    },
+    {
+      "class": "DDoS",
+      "support": 480,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "class": "DoS",
+      "support": 480,
+      "precision": 0.9979166666666667,
+      "recall": 0.9979166666666667,
+      "f1": 0.9979166666666667
+    },
+    {
+      "class": "Recon",
+      "support": 480,
+      "precision": 0.8217054263565892,
+      "recall": 0.8833333333333333,
+      "f1": 0.8514056224899599
+    },
+    {
+      "class": "Web",
+      "support": 80,
+      "precision": 0.88,
+      "recall": 0.55,
+      "f1": 0.676923076923077
+    },
+    {
+      "class": "BruteForce",
+      "support": 41,
+      "precision": 1.0,
+      "recall": 0.6097560975609756,
+      "f1": 0.7575757575757576
+    },
+    {
+      "class": "Spoofing",
+      "support": 480,
+      "precision": 0.8520084566596194,
+      "recall": 0.8395833333333333,
+      "f1": 0.8457502623294858
+    },
+    {
+      "class": "Mirai",
+      "support": 480,
+      "precision": 1.0,
+      "recall": 0.99375,
+      "f1": 0.9968652037617555
+    }
+  ],
+  "explanations": [
+    {
+      "true_class": "Benign",
+      "predicted": "Benign",
+      "probability": 0.798,
+      "top_feature": "flow_duration",
+      "max_abs_gap": 0.0
+    },
+    {
+      "true_class": "DDoS",
+      "predicted": "DDoS",
+      "probability": 1.0,
+      "top_feature": "IAT",
+      "max_abs_gap": 0.0
+    },
+    {
+      "true_class": "DoS",
+      "predicted": "DoS",
+      "probability": 0.9999,
+      "top_feature": "IAT",
+      "max_abs_gap": 1.1102230246251565e-16
+    },
+    {
+      "true_class": "Recon",
+      "predicted": "Recon",
+      "probability": 1.0,
+      "top_feature": "IAT",
+      "max_abs_gap": 0.0
+    },
+    {
+      "true_class": "Web",
+      "predicted": "Web",
+      "probability": 1.0,
+      "top_feature": "IAT",
+      "max_abs_gap": 1.1102230246251565e-16
+    },
+    {
+      "true_class": "BruteForce",
+      "predicted": "BruteForce",
+      "probability": 1.0,
+      "top_feature": "IAT",
+      "max_abs_gap": 0.0
+    },
+    {
+      "true_class": "Spoofing",
+      "predicted": "Spoofing",
+      "probability": 0.9918,
+      "top_feature": "Srate",
+      "max_abs_gap": 0.0
+    },
+    {
+      "true_class": "Mirai",
+      "predicted": "Mirai",
+      "probability": 0.9998,
+      "top_feature": "Protocol Type",
+      "max_abs_gap": 0.0
+    }
+  ],
+  "explanations_add_up": true,
+  "validation_rejects_missing_column": true,
+  "noise_test": [
+    {
+      "noise_type": "all features, noise = level x spread",
+      "level": 0.0,
+      "accuracy_8class": 0.9220259913362212,
+      "macro_f1_8class": 0.8767739614734398,
+      "attack_detection_rate": 0.9742165807219357,
+      "false_alarm_rate": 0.09375
+    },
+    {
+      "noise_type": "all features, relative jitter (x * (1 + level*N))",
+      "level": 0.01,
+      "accuracy_8class": 0.5811396201266245,
+      "macro_f1_8class": 0.4929901615846701,
+      "attack_detection_rate": 0.9714399047996827,
+      "false_alarm_rate": 0.5729166666666666
+    },
+    {
+      "noise_type": "all features, relative jitter (x * (1 + level*N))",
+      "level": 0.05,
+      "accuracy_8class": 0.5331556147950683,
+      "macro_f1_8class": 0.4615219092200713,
+      "attack_detection_rate": 0.9694565648552161,
+      "false_alarm_rate": 0.5854166666666667
+    },
+    {
+      "noise_type": "all features, relative jitter (x * (1 + level*N))",
+      "level": 0.1,
+      "accuracy_8class": 0.5161612795734755,
+      "macro_f1_8class": 0.4480375732620785,
+      "attack_detection_rate": 0.9702499008330028,
+      "false_alarm_rate": 0.5708333333333333
+    },
+    {
+      "noise_type": "all features, relative jitter (x * (1 + level*N))",
+      "level": 0.25,
+      "accuracy_8class": 0.45518160613128955,
+      "macro_f1_8class": 0.3986947041801366,
+      "attack_detection_rate": 0.9702499008330028,
+      "false_alarm_rate": 0.6479166666666667
+    },
+    {
+      "noise_type": "all features, noise = level x spread",
+      "level": 0.01,
+      "accuracy_8class": 0.5308230589803399,
+      "macro_f1_8class": 0.4412238240975217,
+      "attack_detection_rate": 0.9817532725109084,
+      "false_alarm_rate": 0.8354166666666667
+    },
+    {
+      "noise_type": "all features, noise = level x spread",
+      "level": 0.05,
+      "accuracy_8class": 0.47050983005664776,
+      "macro_f1_8class": 0.3836088145412767,
+      "attack_detection_rate": 0.9809599365331217,
+      "false_alarm_rate": 0.8833333333333333
+    },
+    {
+      "noise_type": "all features, noise = level x spread",
+      "level": 0.1,
+      "accuracy_8class": 0.4408530489836721,
+      "macro_f1_8class": 0.34472633481372245,
+      "attack_detection_rate": 0.982546608488695,
+      "false_alarm_rate": 0.9166666666666666
+    },
+    {
+      "noise_type": "all features, noise = level x spread",
+      "level": 0.25,
+      "accuracy_8class": 0.388870376541153,
+      "macro_f1_8class": 0.3064729057983971,
+      "attack_detection_rate": 0.9817532725109084,
+      "false_alarm_rate": 0.925
+    },
+    {
+      "noise_type": "IAT only, noise = level x spread",
+      "level": 0.01,
+      "accuracy_8class": 0.5498167277574142,
+      "macro_f1_8class": 0.46305648406041244,
+      "attack_detection_rate": 0.9793732645775486,
+      "false_alarm_rate": 0.7645833333333333
+    },
+    {
+      "noise_type": "IAT only, noise = level x spread",
+      "level": 0.05,
+      "accuracy_8class": 0.5191602799066978,
+      "macro_f1_8class": 0.4392885529353424,
+      "attack_detection_rate": 0.9841332804442682,
+      "false_alarm_rate": 0.79375
+    },
+    {
+      "noise_type": "IAT only, noise = level x spread",
+      "level": 0.1,
+      "accuracy_8class": 0.510163278907031,
+      "macro_f1_8class": 0.43408800697044386,
+      "attack_detection_rate": 0.9845299484331614,
+      "false_alarm_rate": 0.775
+    },
+    {
+      "noise_type": "IAT only, noise = level x spread",
+      "level": 0.25,
+      "accuracy_8class": 0.5091636121292903,
+      "macro_f1_8class": 0.4286450129055192,
+      "attack_detection_rate": 0.9837366124553748,
+      "false_alarm_rate": 0.7854166666666667
+    },
+    {
+      "noise_type": "all except IAT, noise = level x spread",
+      "level": 0.01,
+      "accuracy_8class": 0.8760413195601466,
+      "macro_f1_8class": 0.8385233540970785,
+      "attack_detection_rate": 0.9797699325664418,
+      "false_alarm_rate": 0.25833333333333336
+    },
+    {
+      "noise_type": "all except IAT, noise = level x spread",
+      "level": 0.05,
+      "accuracy_8class": 0.8413862045984671,
+      "macro_f1_8class": 0.806188028529395,
+      "attack_detection_rate": 0.974613248710829,
+      "false_alarm_rate": 0.3125
+    },
+    {
+      "noise_type": "all except IAT, noise = level x spread",
+      "level": 0.1,
+      "accuracy_8class": 0.8087304231922693,
+      "macro_f1_8class": 0.7765802069601313,
+      "attack_detection_rate": 0.9730265767552558,
+      "false_alarm_rate": 0.38125
+    },
+    {
+      "noise_type": "all except IAT, noise = level x spread",
+      "level": 0.25,
+      "accuracy_8class": 0.7430856381206264,
+      "macro_f1_8class": 0.7095396999712063,
+      "attack_detection_rate": 0.9726299087663626,
+      "false_alarm_rate": 0.4354166666666667
+    }
+  ]
+}

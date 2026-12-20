@@ -1,0 +1,10 @@
+IOTSHIELD COLAB EVALUATION
+environment: python 3.13.18, scikit-learn 1.10.0, numpy 2.4.6, pandas 2.2.3
+held-out flows: 3,001 (480 benign, 2521 attacks)
+default model RandomForest-small: 8-class accuracy 92.20%, macro-F1 87.68%, attack-vs-benign accuracy 96.33%, attack detection 97.42%, false alarms 9.38%, median latency 0.794 ms
+all models (8-class accuracy / macro-F1): RandomForest-small 92.2/87.7; DecisionTree-pruned 92.2/87.8; MLP 92.0/86.8; DecisionTree 91.5/85.7; GaussianNB 56.2/49.3; RandomForest-small (no IAT) 80.0/67.6
+default per-class recall: Benign 90.6, DDoS 100.0, DoS 99.8, Recon 88.3, Web 55.0, BruteForce 61.0, Spoofing 84.0, Mirai 99.4
+explanations add up exactly: True; missing-column input rejected: True
+noise test 8-class accuracy (level 0 / 1% / 5% / 10% / 25%): all features, relative jitter (x * (1 + level*N)): 58.1 / 53.3 / 51.6 / 45.5 | all features, noise = level x spread: 53.1 / 47.1 / 44.1 / 38.9 | IAT only, noise = level x spread: 55.0 / 51.9 / 51.0 / 50.9 | all except IAT, noise = level x spread: 87.6 / 84.1 / 80.9 / 74.3 (clean 92.2)
+With IAT 87.7% macro-F1, without IAT 67.6%
+wall time 3 s
