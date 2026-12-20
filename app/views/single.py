@@ -1,8 +1,11 @@
 """Single prediction: load a normal or malicious held-out flow, edit it, score it."""
 
-import altair as alt
-import pandas as pd
-import streamlit as st
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import pandas as pd  # noqa: E402
+import streamlit as st  # noqa: E402
 
 import common
 import explain_ui
@@ -108,15 +111,24 @@ with right:
             probs = pd.DataFrame({"class": list(pred.probabilities),
                                   "probability": list(pred.probabilities.values())})
             probs["predicted"] = probs["class"] == pred.attack_class
-            base = alt.Chart(probs).encode(
-                y=alt.Y("class:N", sort=C.CLASSES_8, title=None, axis=alt.Axis(labelFontSize=12)),
-                x=alt.X("probability:Q", scale=alt.Scale(domain=[0, 1.1]), title="Class probability",
-                        axis=alt.Axis(values=[0, .25, .5, .75, 1])),
-                tooltip=["class", alt.Tooltip("probability:Q", format=".3f")])
+            # Matplotlib bar chart (course requirement: at least one Matplotlib visualisation in the GUI).
             hot = common.GOOD if not malicious else common.CRITICAL
-            bars = base.mark_bar(cornerRadiusEnd=3, height=14).encode(
-                color=alt.condition("datum.predicted", alt.value(hot), alt.value(common.SOFT)))
-            text = base.mark_text(align="left", dx=6, color=common.INK, fontWeight="bold").encode(
-                text=alt.Text("probability:Q", format=".2f"))
-            st.altair_chart(common.style((bars + text).properties(height=250)), width="stretch")
+            fig, ax = plt.subplots(figsize=(6.2, 2.9), dpi=110)
+            order = list(C.CLASSES_8)[::-1]
+            vals = [float(pred.probabilities[c]) for c in order]
+            bars = ax.barh(order, vals, color=[hot if c == pred.attack_class else common.SOFT for c in order], height=0.62)
+            for rect, v in zip(bars, vals):
+                ax.text(min(v, 1.0) + 0.02, rect.get_y() + rect.get_height() / 2, f"{v:.2f}", va="center",
+                        fontsize=9, fontweight="bold", color=common.INK)
+            ax.set_xlim(0, 1.12)
+            ax.set_xlabel("Class probability", fontsize=9, color=common.INK)
+            ax.set_xticks([0, .25, .5, .75, 1])
+            ax.tick_params(labelsize=9, colors=common.INK, length=0)
+            for side in ("top", "right", "left"):
+                ax.spines[side].set_visible(False)
+            ax.grid(axis="x", color="#E3E9F5", linewidth=0.8)
+            ax.set_axisbelow(True)
+            fig.tight_layout()
+            st.pyplot(fig, width="stretch")
+            plt.close(fig)
             st.caption("Logged to the prediction history. Press **Explain prediction** to see why.")
