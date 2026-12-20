@@ -562,7 +562,7 @@ Every prediction (source, model, verdict, class, threat score, confidence, laten
 into an SQLite table; the Detection logs page filters it, exports CSV and can explain any stored row.
 
 **61. How did you test the app?**
-60 pytest tests, including `AppTest` runs of the five pages (and the report-only research pages), the single, bulk and replay
+61 pytest tests, including `AppTest` runs of the five pages (and the report-only research pages), the single, bulk and replay
 flows, the severity bands and the audit file; plus manual browser checks with a bad CSV, a
 download, replay pause/reset and log filters.
 

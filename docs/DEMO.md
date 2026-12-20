@@ -10,7 +10,7 @@ A plain-English guide for a live presentation (about 8–10 minutes).
    - By hand: `pip install -r requirements.txt` then `streamlit run app/streamlit_app.py`
 2. Open <http://localhost:8501>. The Dashboard should show four navy and white cards at the top and the
    sidebar should say **RandomForest-small ★**.
-3. Run the tests once so you can say "all pass": `python -m pytest` (60 tests, under a few minutes).
+3. Run the tests once so you can say "all pass": `python -m pytest` (61 tests, under a few minutes).
 4. Keep `data/demo/holdout_traffic.csv` handy. It is the file for the Bulk CSV page.
 5. Do not clear the logs before you start. Clearing is part of the demo (step 7).
 
@@ -21,7 +21,7 @@ If something looks wrong, refresh the browser. Everything the app needs is in th
 
 | What | How | Expected |
 |---|---|---|
-| Unit and app tests | `python -m pytest` | 60 passed |
+| Unit and app tests | `python -m pytest` | 61 passed |
 | Every page opens | The tests drive the 5 pages (and the report-only research pages) with Streamlit's `AppTest` | No exceptions |
 | Explain | Single prediction, click **Malicious sample**, then **Explain prediction** | A window with record ID, actual and predicted class, severity, feature values and a reason |
 | Single prediction | Single prediction page, click **Malicious sample** | Red card, an attack class, threat score near 1 |

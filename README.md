@@ -108,6 +108,7 @@ probability of Benign: it expresses model confidence, not attack impact.
 Studying for a viva? See [docs/VIVA_GUIDE.md](docs/VIVA_GUIDE.md) (concepts and 65 questions with answers).
 Presenting it? See [docs/DEMO.md](docs/DEMO.md) for how to test it, an 8–10 minute demo script and
 likely questions with honest answers. Screenshots are in `docs/screenshots/`.
+To re-test the saved models on Google Colab, see [docs/COLAB.md](docs/COLAB.md) (`notebooks/IoTShield_Colab_Test.ipynb`).
 
 ## Repository layout
 
@@ -124,8 +125,9 @@ iotshield/            library
   logger.py           Logger          SQLite prediction history
 app/                  Streamlit app (streamlit_app.py + views/); research/ holds the report-only pages
 scripts/              prepare_data, run_experiments, train_final, make_figures,
-                      make_tables, external_check, audit
-tests/                60 tests (pytest)
+                      make_tables, external_check, audit, colab_evaluate
+notebooks/            Colab notebook that re-tests the shipped models
+tests/                61 tests (pytest)
 models/               shipped joblib bundles + registry.json
 results/              benchmark outputs (runs, summary, profile, tuning, ROC, MI)
 docs/                 WRITEUP.md, AUDIT.md, VIVA_GUIDE.md, DEMO.md, architecture, figures/, results_tables.md

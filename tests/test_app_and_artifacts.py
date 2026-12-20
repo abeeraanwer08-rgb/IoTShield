@@ -185,3 +185,17 @@ def test_navigation_shows_only_operational_pages():
         assert shown in src
     for hidden in ("compare", "audit", "explain"):
         assert f'VIEWS / "{hidden}' not in src
+
+
+@needs_artifacts
+def test_colab_evaluation_script_runs_and_matches_the_app(tmp_path):
+    """The Colab notebook runs this script: it must work and agree with the stored holdout accuracy."""
+    import subprocess
+    import sys
+    run = subprocess.run([sys.executable, str(C.ROOT / "scripts/colab_evaluate.py"), "--out", str(tmp_path)],
+                         capture_output=True, text=True, timeout=300)
+    assert run.returncode == 0, run.stderr[-800:]
+    block = (tmp_path / "REPORT_BLOCK.txt").read_text()
+    assert "8-class accuracy 92.20%" in block
+    assert "explanations add up exactly: True" in block
+    assert (tmp_path / "model_comparison.csv").exists() and (tmp_path / "noise_test.csv").exists()

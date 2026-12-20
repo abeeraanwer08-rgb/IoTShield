@@ -159,3 +159,27 @@ were **kept exactly as they are**, and what changed is the *claims*:
    timing of one class).
 
 None of these could be done here: the sample kept no row order or capture identifier.
+
+---
+
+## 6. Independent re-test (Colab notebook): perturbation sensitivity
+
+`notebooks/IoTShield_Colab_Test.ipynb` (script: `scripts/colab_evaluate.py`) reloads the shipped models and
+scores the 3,001 held-out flows from scratch. Accuracy matches the app (92.20 % on 8 classes for the default
+model) and is identical with pandas 2.2 / numpy 2.2 and with pandas 3.0 / numpy 2.5. Its **noise test** adds
+random noise to the held-out flows (seed 0, default model, 8-class accuracy; clean = 92.2 %):
+
+| Noise added | 1 % | 5 % | 10 % | 25 % |
+|---|---|---|---|---|
+| IAT only (share of its standard deviation) | 55.0 | 51.9 | 51.0 | 50.9 |
+| All features except IAT (same) | 87.6 | 84.1 | 80.9 | 74.3 |
+| All features (same) | 53.1 | 47.1 | 44.1 | 38.9 |
+| All features, relative jitter (x · (1 + level · N)) | 58.1 | 53.3 | 51.6 | 45.5 |
+
+**Reading.** Moving *only the IAT value* by 1 % of its spread cuts accuracy from 92 % to 55 %, and most
+of the lost flows are benign flows called attacks (false-alarm rate 9 % to 77 %). The other 45 features
+tolerate the same noise much better (87.6 %). The model therefore relies on the exact IAT value, which fits
+the concern in section 3 that IAT acts like a capture identifier. It does **not** prove that, and
+the test is harsh: IAT has a very large spread, noise can create values that never occur in real traffic,
+and a model may be fragile for other reasons. It is one more reason to treat 87.8 % macro-F1 as an
+upper bound for a new network, not as expected field performance.
