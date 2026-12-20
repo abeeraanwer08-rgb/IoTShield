@@ -117,7 +117,7 @@ probability of Benign: it expresses model confidence, not attack impact.
 Studying for a viva? See [docs/VIVA_GUIDE.md](docs/VIVA_GUIDE.md) (concepts and 65 questions with answers).
 Presenting it? See [docs/DEMO.md](docs/DEMO.md) for how to test it, an 8–10 minute demo script and
 likely questions with honest answers. Screenshots are in `docs/screenshots/`.
-To re-test the saved models on Google Colab, see [docs/COLAB.md](docs/COLAB.md) (`notebooks/IoTShield_Colab_Test.ipynb`); the result of that test is in [docs/TEST_REPORT.md](docs/TEST_REPORT.md) (Word version: `docs/IoTShield_Test_Report.docx`).
+To re-test the saved models on Google Colab, see [docs/COLAB.md](docs/COLAB.md) (`notebooks/IoTShield_Colab_Test.ipynb`); the result of that test is in [docs/TEST_REPORT.md](docs/TEST_REPORT.md) (Word version: `docs/IoTShield_Test_Report.docx`). A full project report (design, experiments, audit, application, verification; 40 pages) is in `docs/IoTShield_Detailed_Report.docx`.
 
 ## Repository layout
 

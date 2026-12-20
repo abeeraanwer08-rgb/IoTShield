@@ -285,7 +285,7 @@ worth noting:
 
 ## 7. Testing
 
-59 pytest tests: label mapping and cleaning, allocation of the sample, splits (stratified,
+61 pytest tests: label mapping and cleaning, allocation of the sample, splits (stratified,
 disjoint, seeded), the three preprocessing modes, the selector, every model, the FPR
 definition on a known confusion matrix, aggregation, the profiler, input validation, exact
 tree and forest explanations, the SQLite logger, the shipped models meeting the size and

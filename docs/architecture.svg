@@ -143,16 +143,14 @@
   <text class="l" x="630" y="582">source, date · export CSV</text>
 
   <rect class="box" x="862" y="444" width="310" height="202" rx="8"/>
-  <text class="t" x="878" y="470">Streamlit app · 7 pages</text>
+  <text class="t" x="878" y="470">Streamlit app · 5 pages</text>
   <text class="l" x="878" y="496">1 Dashboard</text>
   <text class="l" x="878" y="516">2 Single prediction</text>
   <text class="l" x="878" y="536">3 Bulk CSV</text>
   <text class="l" x="878" y="556">4 Traffic replay</text>
-  <text class="l" x="1020" y="496">5 Model comparison</text>
-  <text class="l" x="1020" y="516">6 Explainability</text>
-  <text class="l" x="1020" y="536">7 Logs</text>
-  <text class="al" x="878" y="606">run.bat → streamlit run</text>
-  <text class="al" x="878" y="624">app/streamlit_app.py</text>
+  <text class="l" x="878" y="576">5 Detection logs</text>
+  <text class="al" x="878" y="612">run.bat → streamlit run</text>
+  <text class="al" x="878" y="630">app/streamlit_app.py</text>
 
   <!-- lane 2 arrows -->
   <path class="a" d="M208,545 L244,545"/>
@@ -167,5 +165,5 @@
   <text class="al" x="528" y="434">loaded once</text>
   <path class="a" d="M1110,338 L1110,442"/>
   <text class="al" x="1004" y="420">benchmark tables</text>
-  <text class="al" x="1004" y="434">for page 5</text>
+  <text class="al" x="1004" y="434">for research views</text>
 </svg>

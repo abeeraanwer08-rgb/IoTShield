@@ -249,7 +249,7 @@ Streamlit pages (app/views/*.py)  --->  app/common.py (theme, cards, severity, c
   gives uploads, caching and tests (`AppTest`), so there is one language, one process, no API
   layer to keep in sync, and nothing extra to install for the teacher. A React front end
   would add a build chain and failure points without changing any prediction.
-* **Tests:** 59 pytest tests (data, preprocessing, models, evaluation, profiling, detector,
+* **Tests:** 61 pytest tests (data, preprocessing, models, evaluation, profiling, detector,
   logger, every page rendering without exceptions, the single, bulk and replay flows,
   severity bands, and the audit file).
 * **Launchers:** `Start_IoTShield.bat` (Windows: creates a virtual environment, installs
