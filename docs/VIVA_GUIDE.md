@@ -288,7 +288,7 @@ occlusion (replace a feature by its median and see how the probability changes).
 3. 16.8 % subset of the dataset; no capture or session identifier retained.
 4. Web (3,982 rows) and BruteForce (2,058 rows) are small; recall is about 58 %.
 5. The balanced sample hides what happens on a natural mix (99.5 % accuracy but 11.5 % false
-   alarms on a separate natural-mix check).
+   alarms on 22,037 further rows of the same dataset with a natural mix).
 6. Default model picked on the same splits that are reported.
 7. Latency and RAM measured on a cloud CPU with Python, not on gateway hardware; feature
    extraction time from packets is not included.

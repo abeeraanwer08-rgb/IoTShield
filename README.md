@@ -26,7 +26,7 @@ and it detects the high-volume attacks at the 99 % level: recall is **99.8 %** f
 DDoS, 99.8 % for DoS and 99.8 % for Mirai. It does **not** detect everything at that
 level: macro-F1 is 87.8 %, recall is 57.7 % for Web attacks, 57.5 % for brute force,
 88.0 % for reconnaissance and 86.3 % for spoofing, and 8.7 % of benign flows raise a
-false alarm. Three further caveats are in the write-up and matter before anyone
+false alarm. Four further caveats are in the write-up and matter before anyone
 relies on these numbers:
 
 1. **IAT carries the result.** One feature, inter-arrival time, takes three near-constant
@@ -38,19 +38,28 @@ relies on these numbers:
    bound). **Treat 87.8 % as an upper estimate for unseen networks.** The cause of the IAT
    behaviour was not verified. An IAT-free model is shipped for comparison.
 2. **Accuracy depends on the class mix.** On the natural mix, where DDoS is 74 % of
-   rows, accuracy is 99.5 % but the false-alarm rate is still 11.5 % (checked on a
-   separate sample, see the write-up). A "99 % accuracy" headline mostly measures the
+   rows, accuracy is 99.5 % but the false-alarm rate is still 11.5 % (checked on 22,037 further rows of
+   the same dataset, see the write-up). A "99 % accuracy" headline mostly measures the
    floods.
 3. **Speed was measured on a cloud x86-64 CPU with scikit-learn, single-threaded.**
    Nothing was run on gateway hardware, and the Python runtime is far larger than the model.
+4. **No independent external dataset was used.** Every result comes from CICIoT2023: five random
+   splits of the 150k sample, 3,001 held-out flows (re-run on Google Colab, see
+   [docs/TEST_REPORT.md](docs/TEST_REPORT.md)) and 22,037 further rows of the same dataset. These
+   show how the model behaves on unseen rows of one recording campaign, not on another network.
 
 ## Quick start
 
-**Windows:** double-click `Start_IoTShield.bat` (first run sets up a private Python
-environment and installs the packages; later runs start in seconds). `run.bat` does the same
+**Windows:** install **Python 3.13** (3.12 also works; older versions do not, see
+[docs/WINDOWS.md](docs/WINDOWS.md) for the exact steps), then double-click `Start_IoTShield.bat`
+(first run sets up a private Python environment and installs the packages; later runs start in
+seconds). `run.bat` does the same
 in a terminal and also offers `run.bat test` and `run.bat rebuild`. It creates a virtual
 environment, installs `requirements.txt` and opens the app at
 <http://localhost:8501>.
+
+Python 3.12 or 3.13 is required because the saved models are scikit-learn 1.10.0 pickles
+(`requirements.txt` pins that version).
 
 ```bash
 ./run.sh            # Linux / macOS: same thing

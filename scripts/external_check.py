@@ -1,4 +1,6 @@
-"""Score the shipped detectors on an independent, user-supplied CICIoT2023 sample.
+"""Score the shipped detectors on further rows of the same dataset (CICIoT2023 test.csv).
+
+This is NOT validation on an independent external dataset: the rows come from the same recordings.
 
     python scripts/external_check.py PATH_TO_FOLDER_OR_ZIP_WITH_test.csv
 

@@ -126,7 +126,7 @@ def main() -> None:
                      "File KB", "Latency ms", "Default"])),
     ]
     if ext is not None:
-        parts.append("## External check on the supplied sample (test split, seen rows removed)\n\n" + md(
+        parts.append("## Extra rows of the same dataset (CICIoT2023 test.csv, rows already in the development sample removed). Not an independent external dataset\n\n" + md(
             pd.DataFrame([[r.model, int(r.n_rows), f"{100 * r.accuracy:.2f}", f"{100 * r.f1_macro:.2f}",
                            f"{100 * r.fpr:.2f}"] for r in ext.itertuples()],
                          columns=["Model", "Rows", "Accuracy %", "Macro-F1 % (6 classes)", "FPR %"])))

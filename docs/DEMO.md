@@ -5,7 +5,7 @@ A plain-English guide for a live presentation (about 8–10 minutes).
 ## 1. Before you present (2 minutes)
 
 1. Start the app.
-   - Windows: double-click `Start_IoTShield.bat` (first run installs packages, needs internet).
+   - Windows: install Python 3.13 (or 3.12) first, then double-click `Start_IoTShield.bat` (first run installs packages, needs internet). Exact steps: `docs/WINDOWS.md`.
    - Linux / macOS: `./run.sh`
    - By hand: `pip install -r requirements.txt` then `streamlit run app/streamlit_app.py`
 2. Open <http://localhost:8501>. The Dashboard should show four navy and white cards at the top and the
@@ -128,9 +128,10 @@ points and does not shrink tree models, so the shipped default uses all 46.
 The table is a clean single-thread benchmark. Inside Streamlit there is extra overhead.
 
 **Did you check on any other data?**
-Yes, on a separate 150k sample I was given (rows already seen removed): accuracy 99.5%,
-6-class macro-F1 91.4%. That sample has no Web or brute-force rows left, so it flatters the
-model. It is a sanity check, not a replacement for the main benchmark.
+Only on more rows of the same dataset: 22,037 rows of CICIoT2023's test file, after removing rows
+already in my sample. Accuracy 99.5%, 6-class macro-F1 91.4%, 11.5% false alarms. That is not an
+independent external dataset (same recordings), it has no Web or brute-force rows left, and 74% of
+it is DDoS, so it flatters the model. I did not test on another dataset or on real gateway hardware.
 
 Full list of 60+ viva questions with answers: [VIVA_GUIDE.md](VIVA_GUIDE.md).
 

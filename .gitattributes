@@ -1,0 +1,3 @@
+# Windows batch files must keep CRLF exactly as stored; shell scripts keep LF.
+*.bat -text
+*.sh text eol=lf

@@ -8,9 +8,13 @@ cd /d "%~dp0"
 
 if not exist .venv\Scripts\python.exe (
     echo [IoTShield] Creating virtual environment in .venv ...
-    py -3 -m venv .venv 2>nul || python -m venv .venv
-    if errorlevel 1 goto :nopython
+    py -3.13 -m venv .venv 2>nul
+    if not exist .venv\Scripts\python.exe py -3.12 -m venv .venv 2>nul
+    if not exist .venv\Scripts\python.exe python -m venv .venv 2>nul
+    if not exist .venv\Scripts\python.exe goto :nopython
     call .venv\Scripts\activate.bat
+    python -c "import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)"
+    if errorlevel 1 goto :oldpython
     python -m pip install --upgrade pip
     pip install -r requirements.txt
     if errorlevel 1 goto :error
@@ -39,7 +43,12 @@ streamlit run app\streamlit_app.py
 goto :eof
 
 :nopython
-echo [IoTShield] Python 3.10+ was not found. Install it from python.org and tick "Add to PATH".
+echo [IoTShield] Python was not found. Install Python 3.13 (or 3.12) from python.org and tick "Add to PATH".
+exit /b 1
+
+:oldpython
+echo [IoTShield] IoTShield needs Python 3.12 or 3.13 (the saved models need scikit-learn 1.10.0).
+echo [IoTShield] Delete the .venv folder, install Python 3.13 and run this file again.
 exit /b 1
 
 :error

@@ -1,9 +1,11 @@
-# Tested with Python 3.13 and the versions in the comments; the lower bounds are
-# the oldest releases that have every API the project uses.
+# Python 3.12 or 3.13 is required (3.13 is the tested one). The saved models are pickles written by
+# scikit-learn 1.10.0 and cannot be loaded by any other scikit-learn version, so it is pinned exactly.
+# The other lower bounds are the oldest releases that have every API the project uses; the comments show
+# the versions the project was developed with.
 numpy>=2.0            # 2.5.3
 pandas>=2.2           # 3.0.5
 scipy>=1.11           # 1.18.1
-scikit-learn>=1.5     # 1.10.0
+scikit-learn==1.10.0  # exact: the models were saved with it
 joblib>=1.4           # 1.6.0
 pyarrow>=14           # 26.0.1
 psutil>=5.9           # 7.2.2

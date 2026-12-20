@@ -161,7 +161,7 @@ Top-10 set identical on all 5 splits for 9 of 10 features: AVG, Header_Length, I
 | GaussianNB | all | 48.48 | 56.87 | 7.0 | 7.8 | 0.229 |  |
 | RandomForest-small (no IAT) | all | 66.87 | 79.47 | 86.0 | 88.4 | 0.258 |  |
 
-## External check on the supplied sample (test split, seen rows removed)
+## Extra rows of the same dataset (CICIoT2023 test.csv, rows already in the development sample removed). Not an independent external dataset
 
 | Model | Rows | Accuracy % | Macro-F1 % (6 classes) | FPR % |
 |---|---|---|---|---|

@@ -181,14 +181,27 @@ the binary task: they are the minority and overlap with the stealthy attacks.
 It holds for DDoS, DoS and Mirai (99.8 % recall each) and for nothing else. Overall
 accuracy is 92.7 % and macro-F1 87.8 % on a class-balanced sample.
 
-On a separate, **naturally distributed** sample supplied for checking (test split, 22,037
-rows after removing every row that also occurs in the development sample), accuracy of the
-default model is **99.50 %**, macro-F1 over the six classes present is 91.42 % and the
-false-alarm rate is **11.48 %**. DDoS is 74 % of that sample, so the 99.5 % reflects the
+On **further rows of the same dataset** (CICIoT2023's test file, class mix as recorded; 22,037
+rows after removing every row whose 46 feature values also occur in the development sample),
+accuracy of the default model is **99.50 %**, macro-F1 over the six classes present is 91.42 %
+and the false-alarm rate is **11.48 %**. DDoS is 74 % of that sample, so the 99.5 % reflects the
 floods. This is how a "99 % accuracy" figure can coexist with a one-in-nine false-alarm
 rate on benign traffic. Web and brute force are absent from that check: the development
 sample already holds every Web and brute-force row of the source, so none were left to
-test on.
+test on. Only exact duplicates were removed, so near-identical flows from the same capture can
+remain: this is **not** validation on an independent dataset.
+
+### 5.1a Levels of evidence
+
+| Level | Data | Default model | Independent of the development data? |
+|---|---|---|---|
+| A. Benchmark | five seeded random 80/20 splits of the 150,000-row sample | macro-F1 87.77 ± 0.12 %, accuracy 92.70 % | No: same sample, same recordings |
+| B. Held-out re-test | 3,001 split-0 test rows (never trained on), re-run on Google Colab; see `TEST_REPORT.md` | macro-F1 87.68 %, accuracy 92.20 % | No: same recordings |
+| C. Extra rows, same dataset | 22,037 further CICIoT2023 rows, exact duplicates of sample rows removed | accuracy 99.50 %, macro-F1 91.42 % (6 classes), false alarms 11.48 % | Partly: new rows, same recording campaign |
+| D. Independent external dataset | a different dataset, testbed or capture session | **not performed** | Yes, but missing |
+
+Only level D would show how the detector behaves on another network. Levels A to C all measure
+the same data distribution, and section 5.2 explains why they probably overstate it.
 
 ### 5.2 IAT
 

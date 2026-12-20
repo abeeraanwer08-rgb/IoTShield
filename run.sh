@@ -3,7 +3,11 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 if [ ! -x .venv/bin/python ]; then
-  python3 -m venv .venv
+  # Python 3.12 or 3.13 is required (the saved models need scikit-learn 1.10.0)
+  BASE=$(command -v python3.13 || command -v python3.12 || command -v python3)
+  "$BASE" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)' \
+    || { echo "IoTShield needs Python 3.12 or 3.13; found: $("$BASE" -V)"; exit 1; }
+  "$BASE" -m venv .venv
   .venv/bin/pip install --upgrade pip
   .venv/bin/pip install -r requirements.txt
 fi
