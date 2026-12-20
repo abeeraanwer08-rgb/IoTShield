@@ -51,7 +51,7 @@ score up or down. Read the plain-English reason aloud. Say that the contribution
 model's probability (they are exact for trees), so nothing in it is written by hand.
 
 **3. Bulk CSV (1.5 min).** Switch on the demo file. Show the validation step and the results table
-(**Threats only**). Click a row on its left edge, press **Explain prediction** and show that the window
+(**Threats only**). Type its row number in **Row number** (or tick the box at the left of the row) and press **Explain row N**. Show that the window
 names the file and the row number. Pick a row where the actual class differs from the predicted one:
 it is an honest example of an error. Open the **Charts** tab and download the results CSV.
 
@@ -60,7 +60,7 @@ gateway would see: flows arriving one by one." Pause, type a flow number in **Ex
 (it starts on the latest alert) and press **Explain prediction**. Then Reset.
 
 **5. Detection logs (1 min).** Every prediction above is stored in SQLite. Search, filter, export.
-Select any row and press **Explain prediction**: the stored feature values are scored again by the same model.
+Type a record id (or tick a row) and press **Explain**: the stored feature values are scored again by the same model.
 
 **6. If asked about the research.** The model comparison, the global feature importance and the data audit are
 not part of the app; they are in the report (`docs/WRITEUP.md`, `docs/AUDIT.md`, `results/`, `docs/figures/`).

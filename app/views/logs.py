@@ -59,22 +59,27 @@ with common.card("table"):
                      "confidence": st.column_config.NumberColumn(format="%.3f"),
                      "latency_ms": st.column_config.NumberColumn("ms", format="%.3f")})
     picked = event.selection.rows
-    c0, c1, c2 = st.columns([1, 1, 3], vertical_alignment="center")
-    if c0.button("Explain prediction", icon=":material/lightbulb:", type="primary",
-                 disabled=not picked, help="Select a row in the table first"):
-        rid = int(table.iloc[picked[0]]["id"])
-        rec = df[df["id"] == rid].iloc[0]
-        file = next((m["file"] for m in common.registry()["models"] if m["name"] == rec["model"]), None)
-        if not rec["features"]:
-            st.warning("This record was logged before feature values were stored, so it cannot be explained.")
-        elif file is None:
-            st.warning(f"The model **{rec['model']}** that made this prediction is not installed.")
+    c0, c3, c1, c2 = st.columns([1.2, 1.6, 1.2, 2.6], vertical_alignment="bottom")
+    typed = c0.number_input("Record ID", min_value=1, value=int(table["id"].iloc[0]) if len(table) else 1,
+                            step=1, key="logs_explain_id",
+                            help="Type an id from the table. A row ticked in the table is used instead.")
+    rid = int(table.iloc[picked[0]]["id"]) if picked else int(typed)
+    if c3.button(f"Explain {rid}", icon=":material/lightbulb:", type="primary"):
+        if rid not in set(df["id"]):
+            st.warning(f"No logged prediction has id {rid} with the current filters.")
         else:
-            explain_ui.open_explanation(
-                json.loads(rec["features"]), model_file=file, record_id=f"IS-{rid:06d}",
-                source=f"{rec['source']}" + (f" · {rec['ref']}" if rec["ref"] else ""),
-                actual=rec["true_label"] if isinstance(rec["true_label"], str) else None,
-                actual_note="not recorded")
+            rec = df[df["id"] == rid].iloc[0]
+            file = next((m["file"] for m in common.registry()["models"] if m["name"] == rec["model"]), None)
+            if not rec["features"]:
+                st.warning("This record was logged before feature values were stored, so it cannot be explained.")
+            elif file is None:
+                st.warning(f"The model **{rec['model']}** that made this prediction is not installed.")
+            else:
+                explain_ui.open_explanation(
+                    json.loads(rec["features"]), model_file=file, record_id=f"IS-{rid:06d}",
+                    source=f"{rec['source']}" + (f" · {rec['ref']}" if rec["ref"] else ""),
+                    actual=rec["true_label"] if isinstance(rec["true_label"], str) else None,
+                    actual_note="not recorded")
     c1.download_button("Export CSV", log.to_csv(df), "iotshield_predictions.csv", mime="text/csv",
                        icon=":material/download:", disabled=df.empty)
     with c2.popover("Clear history", icon=":material/delete:"):

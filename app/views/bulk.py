@@ -165,11 +165,15 @@ with t_res:
                          column_config={"threat_score": st.column_config.ProgressColumn(
                              "threat_score", min_value=0.0, max_value=1.0, format="%.2f")})
     picked = event.selection.rows
-    b1, b2 = st.columns([1, 4], vertical_alignment="center")
-    if b1.button("Explain prediction", icon=":material/lightbulb:", type="primary",
-                 disabled=not picked, help="Select a row in the table first"):
-        r = shown.iloc[picked[0]]
-        row_no = int(r["row"])
+    threat_rows = out.index[out["verdict"] == "Malicious"]
+    first_threat = int(out.loc[threat_rows[0], "row"]) if len(threat_rows) else 1
+    b0, b1, b2 = st.columns([1.2, 2, 3], vertical_alignment="bottom")
+    typed = b0.number_input("Row number", min_value=1, max_value=int(n), value=min(first_threat, int(n)),
+                            step=1, key=f"bulk_row_{name}_{n}",
+                            help="Type the row to explain. A row ticked in the table is used instead.")
+    row_no = int(shown.iloc[picked[0]]["row"]) if picked else int(typed)
+    if b1.button(f"Explain row {row_no}", icon=":material/lightbulb:", type="primary"):
+        r = out.iloc[row_no - 1]
         src = df.iloc[row_no - 1]
         explain_ui.open_explanation(
             {f: src[f] for f in det.selected},
@@ -177,9 +181,9 @@ with t_res:
             actual=str(r[truth_col]) if truth_col and pd.notna(r[truth_col]) else None,
             actual_note="not in this file",
             full_record={f: src[f] for f in C.FEATURES if f in src.index})
-    b2.caption("Click a row (left edge) to select it, then press Explain prediction. "
+    b2.caption("Type a row number, or tick the box at the left of a row in the table. "
                + (f"Showing the first {limit:,} of {len(view):,} rows; the download has all of them."
-                  if len(view) > limit else f"{len(view):,} rows."))
+                  if len(view) > limit else f"{len(view):,} rows shown."))
     st.download_button("Download results CSV", out.to_csv(index=False).encode(),
                        file_name=f"iotshield_results_{name}", mime="text/csv", type="primary",
                        icon=":material/download:")
