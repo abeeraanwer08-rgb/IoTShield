@@ -188,7 +188,7 @@ the whole pipeline saved with joblib, compressed. **RAM** = Python heap held by 
 ## 9. The audit (the most important section for tough questions)
 
 `scripts/audit.py` checks whether the numbers can be trusted. Full detail in
-[AUDIT.md](AUDIT.md); the app has a **Data audit** page.
+[AUDIT.md](AUDIT.md); the audit page is kept for the report in `app/research/`, not in the operational app.
 
 **Passed.** No train/test overlap in any split. No duplicate rows across train and test. Mutual
 information and preprocessing fitted on training rows only. 30 of 30 configurations
@@ -243,8 +243,8 @@ Streamlit pages (app/views/*.py)  --->  app/common.py (theme, cards, severity, c
 * **Logger** stores every prediction in SQLite (`logs/predictions.db`, or the path in
   `IOTSHIELD_DB`).
 * **Streamlit** (`app/streamlit_app.py`) builds the navigation. Styling is custom CSS in
-  `app/assets/theme.css` (navy and white); reusable pieces (KPI cards, notices, stepper,
-  severity badges) are in `app/common.py`.
+  `app/assets/theme.css` (navy and white, compact console layout); reusable pieces (metric strips,
+  banners, stepper, severity badges) are in `app/common.py`.
 * **Why Streamlit and not React/FastAPI:** the whole project is Python; Streamlit already
   gives uploads, caching and tests (`AppTest`), so there is one language, one process, no API
   layer to keep in sync, and nothing extra to install for the teacher. A React front end
@@ -261,19 +261,18 @@ Streamlit pages (app/views/*.py)  --->  app/common.py (theme, cards, severity, c
 
 | Page | Features |
 |---|---|
-| **Dashboard** | KPI cards (size, latency, flood recall, macro-F1, flows scored, threats), caveat notice, per-class recall chart, traffic-composition donut, **threat-severity** chart, recent alerts, source breakdown |
-| **Single prediction** | Normal / Malicious / Random held-out sample buttons, editable feature table, verdict banner, **severity badge**, threat score, confidence, latency, class-probability chart |
-| **Bulk CSV** | **Upload, Validate, Results stepper**; drag-and-drop or the demo file; template download; validation messages (missing columns, ignored columns, repaired cells); KPI cards; predicted-class and severity charts; coloured results table; CSV download |
+| **Dashboard** | Quick-action buttons; **Live activity** tab (metric strip, recent alerts, verdict donut, attack mix, **threat-severity** chart, source table) and **Detector info** tab (size, latency, macro-F1, per-class recall, features the model relies on); caveat banner |
+| **Single prediction** | Normal / Malicious / Random held-out sample buttons, editable feature table, verdict banner, **severity badge**, threat score, confidence, latency, class-probability chart, **Explain prediction** |
+| **Bulk CSV** | **Upload, Validate, Results stepper**; drag-and-drop or the demo file; template download; validation messages (missing columns, ignored columns, repaired cells); metric strip; **Results table** tab (coloured severity, threats-only filter, CSV download) and **Charts** tab |
 | **Traffic replay** | Start/Pause/Reset, speed slider (1 to 500 flows/s), live KPIs, latest-flow banner, **traffic strip** (one coloured square per flow), threat-score chart, alerts table |
-| **Model comparison** | Task / features / metric selectors, KPI cards, accuracy vs size and vs latency (zoomable), full table with edge-budget column, per-class recall, confusion matrices |
-| **Explainability** | Plain-English summary, top contributing features, decision path of one tree, global importance, IAT warning |
-| **Logs** | Filters (text, verdict, class, source, **severity**, dates), KPI cards, history table with threat-score bars, CSV export |
-| **Data audit** | Four KPI cards, "bottom line" notice, checks table, IAT charts, blocked-vs-random CV, counterfactual table, limitations |
+| **Detection logs** | Filters (text, verdict, class, source, **severity**, dates), KPI cards, history table with threat-score bars, CSV export, row selection with **Explain prediction** |
 
 **Severity levels** (a band of the *threat score* = 1 minus the probability of Benign):
 Critical at least 0.90, High at least 0.70, Medium at least 0.50, Low at least 0.20, Clear below
 0.20. It says **how sure the model is that the flow is malicious**, not how damaging the
 attack is.
+
+**Explain prediction.** Every page that shows a prediction has it (single result, selected bulk row, paused replay flow, selected log row). The window shows the record ID, source file and row, actual class when known, predicted class, confidence, threat score, severity, the feature values, the features that moved this record's score and a plain-English reason. The sidebar **About this detector** note lists the capabilities and limits. The model comparison, global importance and data audit views are not in the operational app: they are in `app/research/` and the report.
 
 **Explainability method.** For trees: an exact decomposition of the predicted probability along
 the path (the contributions add up to the probability). For the MLP and Naive Bayes:
@@ -553,17 +552,17 @@ Threat score = 1 minus P(Benign). Severity bands: Critical at least 0.90, High a
 Medium at least 0.50, Low at least 0.20, Clear below. It is a confidence band, not an impact
 rating.
 
-**59. How does the explainability page work?**
-For trees it decomposes the predicted probability exactly along the decision path, so the
+**59. How does Explain prediction work?**
+It is a button on every prediction, not a separate page. For trees it decomposes the predicted probability exactly along the decision path, so the
 contributions sum to it; for the MLP and Naive Bayes it uses occlusion. It warns when IAT
 drives the decision.
 
 **60. How are predictions stored?**
 Every prediction (source, model, verdict, class, threat score, confidence, latency, time) goes
-into an SQLite table; the Logs page filters it and exports CSV.
+into an SQLite table; the Detection logs page filters it, exports CSV and can explain any stored row.
 
 **61. How did you test the app?**
-59 pytest tests, including `AppTest` runs of all eight pages, the single, bulk and replay
+60 pytest tests, including `AppTest` runs of the five pages (and the report-only research pages), the single, bulk and replay
 flows, the severity bands and the audit file; plus manual browser checks with a bad CSV, a
 download, replay pause/reset and log filters.
 
@@ -596,5 +595,5 @@ classes but only about 58 % on Web and brute force, and 8.7 % false alarms. I au
 work: no train/test overlap, preprocessing and feature selection are train-only, and all
 numbers reproduce exactly. But one feature, inter-arrival time, acts like a capture
 identifier, so the 87.8 % probably overstates performance on a new network. I did not hide
-that: the app has a Data audit page and the documents state the stress-test range. Next
+that: the documents (and the report-only audit page) state the stress-test range. Next
 steps are capture-level splits and gateway-hardware tests."

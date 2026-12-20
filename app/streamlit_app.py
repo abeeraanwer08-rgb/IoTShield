@@ -19,10 +19,7 @@ pages = [
     st.Page(VIEWS / "single.py", title="Single prediction", icon=":material/target:"),
     st.Page(VIEWS / "bulk.py", title="Bulk CSV", icon=":material/table_view:"),
     st.Page(VIEWS / "replay.py", title="Traffic replay", icon=":material/play_circle:"),
-    st.Page(VIEWS / "compare.py", title="Model comparison", icon=":material/compare_arrows:"),
-    st.Page(VIEWS / "explain.py", title="Explainability", icon=":material/account_tree:"),
-    st.Page(VIEWS / "logs.py", title="Logs", icon=":material/history:"),
-    st.Page(VIEWS / "audit.py", title="Data audit", icon=":material/verified_user:"),
+    st.Page(VIEWS / "logs.py", title="Detection logs", icon=":material/history:"),
 ]
 ASSETS = Path(__file__).resolve().parent / "assets"
 st.logo(str(ASSETS / "logo.svg"), icon_image=str(ASSETS / "icon.svg"), size="large")
@@ -47,5 +44,18 @@ with st.sidebar:
         f"<div class='side-spec'><b>{v}</b><span>{k}</span></div>" for v, k in specs) + "</div>"
         f"<div class='side-foot'>Accuracy {meta['accuracy']:.3f} · mean of 5 stratified splits "
         "· CICIoT2023 flow features</div>")
+    with st.popover("About this detector", icon=":material/info:", width="stretch"):
+        st.markdown(
+            "**What it does.** Scores one network flow at a time from 46 precomputed flow features "
+            "and returns benign or an attack class (DDoS, DoS, Recon, Web, BruteForce, Spoofing, Mirai).\n\n"
+            "**What to expect.** Trained on recorded CICIoT2023 lab traffic. Flood attacks (DDoS, DoS, "
+            "Mirai) are caught about 99.8 % of the time; Web and brute-force attacks only about 58 %, "
+            "and about 9 % of benign flows raise a false alarm.\n\n"
+            "**Limits.**\n"
+            "- Scores come from random splits of one dataset. One feature, **IAT**, acts almost like a "
+            "capture identifier, so results on a new network are likely lower.\n"
+            "- It does not capture packets and was not tested on gateway hardware.\n"
+            "- Severity is a confidence band of the threat score, not an impact rating.\n\n"
+            "Details: `docs/AUDIT.md` and `docs/WRITEUP.md`.")
 
 page.run()

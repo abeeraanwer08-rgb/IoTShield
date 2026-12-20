@@ -75,19 +75,28 @@ needed to redo the experiments.
 
 | Page | What it does |
 |---|---|
-| Dashboard | Flows scored, threats flagged, threat share, attack mix, threat-severity chart, recent alerts |
+| Dashboard | Quick actions; live activity (alerts, attack mix, severity) and a short "Detector info" tab |
 | Single prediction | Normal / malicious / random held-out sample, editable values, verdict, attack class, threat score, confidence, latency |
 | Bulk CSV | Validates columns and types, scores the file, highlights threats, downloads results |
 | Traffic replay | Plays held-out recorded flows through the detector at 1–500 flows/s with live alerts |
-| Model comparison | Accuracy against size and latency, full metric tables, per-class recall, confusion matrices |
-| Explainability | Top contributing features, decision path through the tree, global importance |
-| Logs | Every prediction in SQLite, searchable by text, verdict, class, severity, source and date; CSV export |
-| Data audit | The evidence from `scripts/audit.py`: checks that passed, the IAT finding, stress tests, limitations |
+| Detection logs | Every prediction in SQLite, searchable by text, verdict, class, severity, source and date; CSV export |
+
+**Explain prediction.** Every prediction can be explained: press **Explain prediction** on a single result,
+on a selected row of the bulk results, on a paused replay flow, or on a selected row of the logs. The
+dialog shows the record ID, source (file and row), actual class when known, predicted class, confidence,
+threat score, severity, the real feature values, the features that pushed this record's score up or down,
+and a plain-English reason. The numbers come from the model itself (an exact path decomposition for the
+tree models, occlusion for the neural network and Naive Bayes), not from stored text. A concise
+**About this detector** note in the sidebar lists what the detector is good at and its limits.
+
+The research views (model comparison, global explainability, data audit) are not part of the operational
+app. They are kept in `app/research/` for the report; see `app/research/README.md`. The benchmark
+results, evaluation scripts, figures and audit findings are all still in the repository.
 
 The sidebar switches between the shipped detectors (default marked ★).
 
-The interface is a navy-and-white theme built on Streamlit (custom CSS in `app/assets/theme.css`,
-shared components in `app/common.py`): KPI cards, light sidebar, red for malicious and green for
+The interface is a compact navy-and-white console built on Streamlit (custom CSS in `app/assets/theme.css`,
+shared components in `app/common.py`): metric strips, tabs, light sidebar, red for malicious and green for
 benign traffic. The redesign changed only `app/` and `.streamlit/`; models, data, preprocessing,
 evaluation results and prediction code are untouched. The previous interface is kept in
 `backups/ui_v1/` (run it with `Start_IoTShield_Previous_UI.bat`); it is also commit `e83175c`
@@ -113,10 +122,10 @@ iotshield/            library
   detector.py         Detector        load bundle, validate input, predict, explain
   explain.py          exact path decomposition for trees, occlusion for others
   logger.py           Logger          SQLite prediction history
-app/                  Streamlit app (streamlit_app.py + views/)
+app/                  Streamlit app (streamlit_app.py + views/); research/ holds the report-only pages
 scripts/              prepare_data, run_experiments, train_final, make_figures,
                       make_tables, external_check, audit
-tests/                59 tests (pytest)
+tests/                60 tests (pytest)
 models/               shipped joblib bundles + registry.json
 results/              benchmark outputs (runs, summary, profile, tuning, ROC, MI)
 docs/                 WRITEUP.md, AUDIT.md, VIVA_GUIDE.md, DEMO.md, architecture, figures/, results_tables.md

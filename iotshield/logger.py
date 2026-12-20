@@ -25,13 +25,16 @@ CREATE TABLE IF NOT EXISTS predictions (
     confidence    REAL    NOT NULL,
     latency_ms    REAL,
     true_label    TEXT,
-    features      TEXT
+    features      TEXT,
+    ref           TEXT
 );
 CREATE INDEX IF NOT EXISTS ix_pred_ts ON predictions(ts);
 CREATE INDEX IF NOT EXISTS ix_pred_class ON predictions(attack_class);
 """
 COLUMNS = ["ts", "source", "model", "verdict", "attack_class", "threat_score",
-           "confidence", "latency_ms", "true_label", "features"]
+           "confidence", "latency_ms", "true_label", "features", "ref"]
+# `ref` says where a record came from (file and row, replay flow number, ...);
+# `features` holds the values the model read, so any logged record can be explained later.
 
 
 def _now() -> str:
@@ -50,6 +53,9 @@ class Logger:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self._conn() as con:
             con.executescript(SCHEMA)
+            have = {r[1] for r in con.execute("PRAGMA table_info(predictions)")}
+            if "ref" not in have:   # database created before `ref` existed
+                con.execute("ALTER TABLE predictions ADD COLUMN ref TEXT")
 
     @contextmanager
     def _conn(self):
@@ -64,20 +70,25 @@ class Logger:
     def log(self, *, source: str, model: str, verdict: str, attack_class: str,
             threat_score: float, confidence: float, latency_ms: float | None = None,
             true_label: str | None = None, features: dict | None = None,
-            ts: str | None = None) -> int:
+            ts: str | None = None, ref: str | None = None) -> int:
         with self._conn() as con:
             cur = con.execute(
                 f"INSERT INTO predictions ({', '.join(COLUMNS)}) VALUES ({', '.join('?' * len(COLUMNS))})",
                 (ts or _now(), source, model, verdict, attack_class, float(threat_score),
                  float(confidence), None if latency_ms is None else float(latency_ms),
-                 true_label, json.dumps(features) if features else None))
+                 true_label, json.dumps(features) if features else None, ref))
             return int(cur.lastrowid)
 
     def log_many(self, results: pd.DataFrame, *, source: str, model: str,
                  latency_ms: float | Iterable[float] | None = None,
-                 true_labels: Iterable[str] | None = None) -> int:
+                 true_labels: Iterable[str] | None = None,
+                 features: pd.DataFrame | None = None,
+                 refs: Iterable[str] | None = None,
+                 max_feature_rows: int = 20_000) -> int:
         """Log a batch of results (columns: verdict, attack_class, threat_score,
-        confidence)."""
+        confidence). ``features`` (one row per result, the columns the model reads) and
+        ``refs`` (where each record came from) make every row explainable later; feature
+        values are stored for at most ``max_feature_rows`` rows to keep the database small."""
         n = len(results)
         if n == 0:
             return 0
@@ -85,9 +96,16 @@ class Logger:
             else [latency_ms] * n
         truth = list(true_labels) if true_labels is not None else [None] * n
         ts = _now()
+        feats: list = [None] * n
+        if features is not None and len(features) == n:
+            take = min(n, max_feature_rows)
+            for i in range(take):
+                vals = features.iloc[i]
+                feats[i] = json.dumps({k: (None if pd.isna(v) else float(v)) for k, v in vals.items()})
+        ref_list = list(refs) if refs is not None else [None] * n
         rows = [(ts, source, model, r.verdict, r.attack_class, float(r.threat_score),
-                 float(r.confidence), None if l is None else float(l), t, None)
-                for r, l, t in zip(results.itertuples(index=False), lat, truth)]
+                 float(r.confidence), None if l is None else float(l), t, f, ref)
+                for r, l, t, f, ref in zip(results.itertuples(index=False), lat, truth, feats, ref_list)]
         with self._conn() as con:
             con.executemany(
                 f"INSERT INTO predictions ({', '.join(COLUMNS)}) VALUES ({', '.join('?' * len(COLUMNS))})",

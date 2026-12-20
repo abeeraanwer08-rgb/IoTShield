@@ -5,6 +5,7 @@ import pandas as pd
 import streamlit as st
 
 import common
+import explain_ui
 from common import C
 
 det = common.detector()
@@ -58,7 +59,9 @@ def live() -> None:
         if ss.rp_log and new:
             res = pd.DataFrame(new)
             log.log_many(res, source="replay", model=det.name, latency_ms=res["latency_ms"],
-                         true_labels=res["true_class"])
+                         true_labels=res["true_class"],
+                         features=batch[det.selected].reset_index(drop=True),
+                         refs=[f"replay flow #{f} (holdout_traffic.csv row {f})" for f in res["flow"]])
         if ss.rp_pos >= len(hold):
             ss.rp_running = False
             st.rerun()
@@ -143,3 +146,26 @@ def live() -> None:
         st.altair_chart(common.style(bars.properties(height=250)), width="stretch")
 
 live()
+
+# --- explain any replayed flow (outside the live fragment, so it is stable while you read) ----
+seen = len(ss.rp_rows)
+if seen and not ss.rp_running:
+    with common.card("explain"):
+        common.card_title("Explain a flow", "Pick any replayed flow, benign or malicious, and see why the "
+                          "model decided what it did.")
+        alert_flows = [r["flow"] for r in ss.rp_rows if r["verdict"] == "Malicious"]
+        e1, e2, e3 = st.columns([1, 3, 1], vertical_alignment="bottom")
+        flow_no = e1.number_input("Flow #", 1, seen, value=int(alert_flows[-1] if alert_flows else seen),
+                                  key="rp_explain_flow")
+        info = ss.rp_rows[flow_no - 1]
+        e2.caption(f"Flow #{flow_no}: predicted **{info['attack_class']}** · actual **{info['true_class']}** "
+                   f"· threat score {info['threat_score']:.2f} · {common.severity(info['threat_score'])}")
+        if e3.button("Explain prediction", icon=":material/lightbulb:", type="primary",
+                     key="rp_explain_btn", width="stretch"):
+            src = hold.loc[flow_no - 1]
+            explain_ui.open_explanation(
+                {f: src[f] for f in det.selected}, record_id=f"REPLAY-{flow_no:05d}",
+                source=f"Traffic replay · holdout_traffic.csv row {flow_no}",
+                actual=str(src[C.GROUP_COL]), full_record={f: src[f] for f in C.FEATURES})
+elif seen:
+    st.caption("Pause the replay to explain a flow.")

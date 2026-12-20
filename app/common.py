@@ -83,7 +83,7 @@ def style(chart: alt.Chart) -> alt.Chart:
     return (chart.configure_axis(gridColor=GRID, domainColor=AXIS, tickColor=AXIS,
                                  labelColor=INK2, titleColor=INK2, labelFontSize=12,
                                  titleFontSize=12, titleFontWeight="normal", labelFont=FONT,
-                                 titleFont=FONT, titlePadding=10)
+                                 titleFont=FONT, titlePadding=10, labelOverlap=False)
             .configure_legend(labelColor=INK2, titleColor=INK2, labelFontSize=12,
                               titleFontSize=12, titleFontWeight="normal", labelFont=FONT,
                               titleFont=FONT, symbolSize=110)
@@ -169,6 +169,8 @@ def pick_row(kind: str, rng: np.random.Generator | None = None) -> pd.Series:
 
 def set_record(row: pd.Series, source: str) -> None:
     st.session_state["record"] = {f: float(row[f]) for f in C.FEATURES}
+    st.session_state["record_orig"] = dict(st.session_state["record"])
+    st.session_state["record_row"] = int(row.name) + 1 if isinstance(row.name, (int, np.integer)) else None
     st.session_state["record_truth"] = row.get(C.GROUP_COL) if hasattr(row, "get") else None
     st.session_state["record_label"] = row.get(C.LABEL_COL) if hasattr(row, "get") else None
     st.session_state["record_source"] = source
@@ -299,6 +301,13 @@ def stepper(steps: list[str], active: int) -> None:
         cells.append(f'<div class="stp {state}"><span class="stp-n">{mark}</span>'
                      f'<span class="stp-t">{html.escape(name)}</span></div>')
     render(f'<div class="stepper">{"".join(cells)}</div>')
+
+
+def detail_grid(items: list[tuple[str, str]]) -> None:
+    """Label / value cells for one record (values are trusted HTML, escape them first)."""
+    cells = "".join(f'<div class="dg-c"><div class="dg-l">{html.escape(k)}</div>'
+                    f'<div class="dg-v">{v}</div></div>' for k, v in items)
+    render(f'<div class="dgrid">{cells}</div>')
 
 
 def html_table(rows: list[tuple], headers: list[str], widths: list[str] | None = None) -> None:

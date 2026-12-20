@@ -249,7 +249,10 @@ should be read as an upper estimate for unseen networks.
 
 ## 6. The application
 
-Seven pages (README table). Design points worth noting:
+The operational app has five pages (README table): Dashboard, Single prediction, Bulk CSV, Traffic replay and
+Detection logs. The research views (model comparison, global explainability, data audit) were moved out of the
+app to `app/research/` because they belong to this report, not to an intrusion-detection tool. Design points
+worth noting:
 
 * Every prediction goes through one `Detector` and is logged to SQLite with its source
   (single, bulk, replay), so the dashboard and logs reflect everything the app did.
@@ -258,7 +261,12 @@ Seven pages (README table). Design points worth noting:
   reports each of these before scoring. Extra columns are kept in the output.
 * Explanations are exact for trees and forests: the path decomposition of a tree prediction
   sums to the predicted probability (tested). For Naive Bayes and the MLP the page uses
-  occlusion (feature set to its training median) and labels the method.
+  occlusion (feature set to its training median) and labels the method. The explanation is not a
+  separate page: **Explain prediction** is available on every prediction (single result, selected bulk
+  row, paused replay flow, selected log row) and shows the record ID, source file and row, actual and
+  predicted class, confidence, threat score, severity, feature values, the features that moved that
+  record's score and a short reason. The logger stores each row's feature values and a reference
+  (file and row) so a logged prediction can be explained later.
 * Traffic replay and the sample buttons use only rows from the split-0 test set, which the
   shipped models never saw (checked: no overlap with split-0 training rows).
 
@@ -268,8 +276,9 @@ Seven pages (README table). Design points worth noting:
 disjoint, seeded), the three preprocessing modes, the selector, every model, the FPR
 definition on a known confusion matrix, aggregation, the profiler, input validation, exact
 tree and forest explanations, the SQLite logger, the shipped models meeting the size and
-latency budget, severity bands, the audit file, and each of the eight pages rendering without error through Streamlit's
-`AppTest`. The app was also driven in Chromium and every page was inspected.
+latency budget, severity bands, the audit file, the explanation arithmetic (bias plus contributions equals the probability, for benign and attack
+records), the logger's stored features and its migration of older databases, and the five pages (plus the
+report-only research pages) rendering without error through Streamlit's `AppTest`. The app was also driven in Chromium and every page was inspected.
 Bugs found by this process and fixed: a pandas 3 `groupby.apply` that dropped the `group`
 column from the demo file, truncated metric cards, and overlapping chart labels.
 

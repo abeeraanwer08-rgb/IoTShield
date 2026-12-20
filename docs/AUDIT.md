@@ -3,8 +3,8 @@
 This audit asks one question: **can the reported numbers be trusted, and what do they
 actually measure?** Everything below is computed by `scripts/audit.py` from the shipped
 data, splits and models. Nothing was retrained and no result was changed. The raw output is
-in `results/audit.json` and `results/audit_*.csv`, and the app shows a summary on its
-**Data audit** page.
+in `results/audit.json` and `results/audit_*.csv`. A page that shows it is kept for the report in
+`app/research/data_audit.py`; it is not in the operational app.
 
 Re-run it with:
 
@@ -141,9 +141,10 @@ same models on the same splits cannot fix that. Replacing the splits would chang
 reported number and would still lack capture identifiers. So the existing models and results
 were **kept exactly as they are**, and what changed is the *claims*:
 
-* the dashboard and model-comparison pages carry a notice about IAT;
-* the explainability page warns when IAT drives a decision;
-* a **Data audit** page shows the evidence above;
+* the dashboard carries a notice about IAT and the sidebar **About this detector** note states it;
+* the **Explain prediction** window warns when IAT is one of the top reasons for a decision;
+* the evidence above is in `results/audit*.{json,csv}` and in the report-only page
+  `app/research/data_audit.py`;
 * `randomforest_small__all__no_iat` stays in the app so the effect is visible (macro-F1
   66.9 %, false-alarm rate 18.5 %). It is called the *IAT-free variant*, **not** a
   "leakage-robust" model: it removes one shortcut, it does not prove generalisation;

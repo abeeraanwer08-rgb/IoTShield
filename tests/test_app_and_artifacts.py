@@ -41,8 +41,7 @@ def test_every_registered_model_loads():
         assert len(res) == 20, m["file"]
 
 
-PAGES = ["views/dashboard.py", "views/single.py", "views/bulk.py", "views/replay.py",
-         "views/compare.py", "views/explain.py", "views/logs.py", "views/audit.py"]
+PAGES = ["views/dashboard.py", "views/single.py", "views/bulk.py", "views/replay.py", "views/logs.py"]
 
 
 @needs_artifacts
@@ -119,3 +118,70 @@ def test_replay_start_and_reset(tmp_path, monkeypatch):
     assert not at.exception, at.exception
     labels = [b.label for b in at.button]
     assert any("Reset" in l for l in labels), labels
+
+
+def _app_on_path():
+    import sys
+    app = str(C.ROOT / "app")
+    if app not in sys.path:
+        sys.path.insert(0, app)
+
+
+@needs_artifacts
+def test_explanation_is_model_derived_and_adds_up_for_malicious_and_benign_records():
+    _app_on_path()
+    import explain_ui
+    reg = json.loads(C.REGISTRY_PATH.read_text())
+    det = Detector.load(C.MODELS_DIR / reg["default"])
+    hold = pd.read_csv(C.HOLDOUT_PATH)
+    seen = set()
+    for cls in (C.BENIGN, "DDoS", "Recon", "Web"):
+        row = hold[hold[C.GROUP_COL] == cls].iloc[0]
+        ex = det.explain(row)
+        pred = det.predict_one(row)
+        assert ex["predicted_class"] == pred.attack_class
+        # exact path decomposition: prior + contributions of all features = model probability
+        total = ex["bias"] + ex["contributions"]["contribution"].sum()
+        assert abs(total - ex["probability"]) < 1e-6, cls
+        text = explain_ui.explanation_text(ex)
+        assert pred.attack_class in text and ex["contributions"].iloc[0]["feature"] in text
+        seen.add(pred.attack_class)
+    assert len(seen) > 1          # the explanations really differ between records
+
+
+def test_logger_keeps_ref_and_features_and_migrates_an_old_database(tmp_path):
+    import sqlite3
+    from iotshield.logger import Logger
+    old = tmp_path / "old.db"
+    con = sqlite3.connect(old)
+    con.executescript("""CREATE TABLE predictions (id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL,
+        source TEXT NOT NULL, model TEXT NOT NULL, verdict TEXT NOT NULL, attack_class TEXT NOT NULL,
+        threat_score REAL NOT NULL, confidence REAL NOT NULL, latency_ms REAL, true_label TEXT, features TEXT);""")
+    con.commit()
+    con.close()
+    lg = Logger(old)                       # must add the `ref` column without losing anything
+    res = pd.DataFrame({"verdict": ["Malicious"], "attack_class": ["DDoS"], "threat_score": [0.97],
+                        "confidence": [0.9]})
+    lg.log_many(res, source="bulk", model="m", features=pd.DataFrame({"Rate": [1.5], "IAT": [float("nan")]}),
+                refs=["file.csv · row 7"])
+    got = lg.search().iloc[0]
+    assert got["ref"] == "file.csv · row 7"
+    assert json.loads(got["features"]) == {"Rate": 1.5, "IAT": None}
+
+
+def test_research_pages_still_render_outside_the_app(tmp_path, monkeypatch):
+    from streamlit.testing.v1 import AppTest
+    _app_on_path()
+    monkeypatch.setenv("IOTSHIELD_DB", str(tmp_path / "app.db"))
+    for page in ("model_comparison.py", "data_audit.py"):
+        at = AppTest.from_file(str(C.ROOT / "app" / "research" / page), default_timeout=60)
+        at.run()
+        assert not at.exception, (page, at.exception)
+
+
+def test_navigation_shows_only_operational_pages():
+    src = (C.ROOT / "app" / "streamlit_app.py").read_text()
+    for shown in ("dashboard.py", "single.py", "bulk.py", "replay.py", "logs.py"):
+        assert shown in src
+    for hidden in ("compare", "audit", "explain"):
+        assert f'VIEWS / "{hidden}' not in src

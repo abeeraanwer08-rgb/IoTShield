@@ -5,6 +5,7 @@ import pandas as pd
 import streamlit as st
 
 import common
+import explain_ui
 from common import C
 
 det = common.detector()
@@ -52,10 +53,13 @@ if predict or st.session_state.pop("autorun", False):
     record.update(dict(zip(edited["feature"], edited["value"])))
     st.session_state["record"] = record
     pred = det.predict_one(record)
-    log.log(source="single", model=det.name, verdict=pred.verdict,
-            attack_class=pred.attack_class, threat_score=pred.threat_score,
-            confidence=pred.confidence, latency_ms=pred.latency_ms, true_label=truth,
-            features={f: record[f] for f in det.selected})
+    st.session_state["last_pred_id"] = log.log(
+        source="single", model=det.name, verdict=pred.verdict,
+        attack_class=pred.attack_class, threat_score=pred.threat_score,
+        confidence=pred.confidence, latency_ms=pred.latency_ms, true_label=truth,
+        features={f: record[f] for f in det.selected},
+        ref=f"{st.session_state.get('record_source')}"
+            + (f" · row {st.session_state['record_row']}" if st.session_state.get("record_row") else ""))
     st.session_state["last_pred"] = pred
 
 pred = st.session_state.get("last_pred")
@@ -68,30 +72,36 @@ with right:
         common.verdict_block(pred.verdict, pred.attack_class, pred.threat_score)
         malicious = pred.verdict != C.BENIGN
         sev = common.severity(pred.threat_score)
-        sev_icon = "shield-check" if sev in ("Clear", "Low") else "shield-alert"
         common.kpi_cards([
-            dict(label="Attack class", value=pred.attack_class, icon=sev_icon,
-                 tone="red" if malicious else "green", sub="predicted class"),
-            dict(label="Severity", value=sev, icon="gauge",
-                 tone="green" if sev == "Clear" else ("navy" if sev == "Low" else "red"),
+            dict(label="Attack class", value=pred.attack_class, tone="red" if malicious else "green",
+                 sub="predicted class"),
+            dict(label="Severity", value=sev, tone="green" if sev == "Clear" else ("navy" if sev == "Low" else "red"),
                  sub="band of the threat score",
                  help="Critical >= 0.90, High >= 0.70, Medium >= 0.50, Low >= 0.20, Clear below. "
                       "A confidence band of the model's output, not an impact assessment."),
-        ])
-        common.kpi_cards([
-            dict(label="Threat score", value=f"{pred.threat_score:.3f}", icon="percent",
-                 tone="red" if malicious else "green", sub="1 − P(Benign)",
-                 help="Probability that the flow is malicious (1 − P(Benign))."),
-            dict(label="Confidence", value=f"{pred.confidence:.3f}", icon="target", tone="navy",
-                 sub="P(predicted class)", help="Probability of the predicted class."),
-            dict(label="Latency", value=f"{pred.latency_ms:.3f} ms", icon="clock", tone="navy",
-                 sub="one predict_proba call",
+            dict(label="Threat score", value=f"{pred.threat_score:.3f}", tone="red" if malicious else "green",
+                 sub="1 − P(Benign)", help="Probability that the flow is malicious (1 − P(Benign))."),
+            dict(label="Confidence", value=f"{pred.confidence:.3f}", sub="P(predicted class)",
+                 help="Probability of the predicted class."),
+            dict(label="Latency", value=f"{pred.latency_ms:.3f} ms", sub="one predict_proba call",
                  help="Wall time of this single predict_proba call (selector + preprocessing + "
                       "model), measured inside the app server."),
         ])
+        if st.button("Explain prediction", icon=":material/lightbulb:", type="primary",
+                     help="Why the model made this prediction, for exactly this record"):
+            edited_vals = any(abs(st.session_state["record"][f] - st.session_state["record_orig"][f]) > 1e-12
+                              for f in C.FEATURES)
+            row_no = st.session_state.get("record_row")
+            explain_ui.open_explanation(
+                {f: st.session_state["record"][f] for f in C.FEATURES},
+                record_id=f"IS-{st.session_state.get('last_pred_id', 0):06d}",
+                source=f"Single prediction · {st.session_state.get('record_source')}"
+                       + (f" · holdout_traffic.csv row {row_no}" if row_no else "")
+                       + (" · values edited" if edited_vals else ""),
+                actual=None if edited_vals else truth,
+                actual_note="n/a (values were edited)" if edited_vals else None)
         with common.card("probs"):
-            common.card_title("Class probabilities", "How the model splits its belief across the "
-                              "8 classes", "bars")
+            common.card_title("Class probabilities", "How the model splits its belief across the 8 classes")
             if truth:
                 ok = truth == pred.attack_class
                 st.caption(("✅ matches" if ok else "❌ differs from") + f" the true class **{truth}**.")
@@ -99,14 +109,14 @@ with right:
                                   "probability": list(pred.probabilities.values())})
             probs["predicted"] = probs["class"] == pred.attack_class
             base = alt.Chart(probs).encode(
-                y=alt.Y("class:N", sort=C.CLASSES_8, title=None, axis=alt.Axis(labelFontSize=13)),
+                y=alt.Y("class:N", sort=C.CLASSES_8, title=None, axis=alt.Axis(labelFontSize=12)),
                 x=alt.X("probability:Q", scale=alt.Scale(domain=[0, 1.1]), title="Class probability",
                         axis=alt.Axis(values=[0, .25, .5, .75, 1])),
                 tooltip=["class", alt.Tooltip("probability:Q", format=".3f")])
             hot = common.GOOD if not malicious else common.CRITICAL
-            bars = base.mark_bar(cornerRadiusEnd=5, height=20).encode(
+            bars = base.mark_bar(cornerRadiusEnd=3, height=14).encode(
                 color=alt.condition("datum.predicted", alt.value(hot), alt.value(common.SOFT)))
             text = base.mark_text(align="left", dx=6, color=common.INK, fontWeight="bold").encode(
                 text=alt.Text("probability:Q", format=".2f"))
-            st.altair_chart(common.style((bars + text).properties(height=290)), width="stretch")
-            st.caption("Logged to the prediction history. See **Explainability** for why.")
+            st.altair_chart(common.style((bars + text).properties(height=250)), width="stretch")
+            st.caption("Logged to the prediction history. Press **Explain prediction** to see why.")

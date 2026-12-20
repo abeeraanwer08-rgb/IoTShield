@@ -10,7 +10,7 @@ A plain-English guide for a live presentation (about 8–10 minutes).
    - By hand: `pip install -r requirements.txt` then `streamlit run app/streamlit_app.py`
 2. Open <http://localhost:8501>. The Dashboard should show four navy and white cards at the top and the
    sidebar should say **RandomForest-small ★**.
-3. Run the tests once so you can say "all pass": `python -m pytest` (59 tests, under a few minutes).
+3. Run the tests once so you can say "all pass": `python -m pytest` (60 tests, under a few minutes).
 4. Keep `data/demo/holdout_traffic.csv` handy. It is the file for the Bulk CSV page.
 5. Do not clear the logs before you start. Clearing is part of the demo (step 7).
 
@@ -21,51 +21,53 @@ If something looks wrong, refresh the browser. Everything the app needs is in th
 
 | What | How | Expected |
 |---|---|---|
-| Unit and app tests | `python -m pytest` | 59 passed |
-| Every page opens | The tests drive all 8 pages with Streamlit's `AppTest` | No exceptions |
+| Unit and app tests | `python -m pytest` | 60 passed |
+| Every page opens | The tests drive the 5 pages (and the report-only research pages) with Streamlit's `AppTest` | No exceptions |
+| Explain | Single prediction, click **Malicious sample**, then **Explain prediction** | A window with record ID, actual and predicted class, severity, feature values and a reason |
 | Single prediction | Single prediction page, click **Malicious sample** | Red card, an attack class, threat score near 1 |
 | Benign flow | Click **Normal sample** | Green "Benign traffic" card |
 | Bulk file | Bulk CSV page, switch on **Use the held-out demo file** | 3,001 flows scored, results table, download works |
 | Bad input | Upload a CSV with a column removed | A validation message naming the missing column, no crash |
 | Replay | Traffic replay page, **Start** | Live counters and alerts grow |
-| Logs | Logs page, filter verdict = Malicious | Only malicious rows, export CSV works |
+| Logs | Detection logs page, filter verdict = Malicious | Only malicious rows, export CSV works; select a row and press **Explain prediction** |
 
 ## 3. Demo script
 
 Say the one-line idea first: **"A small model that can sit on an IoT gateway and tell normal
 traffic from attacks, trained by me on 150,000 CICIoT2023 flows."**
 
-**1. Dashboard (1 min).** Point at the top row of cards: model size 74.2 KB, 0.34 ms per flow,
-99.8% recall on DDoS / DoS / Mirai, 87.8% macro-F1. Click **Score 500 held-out flows** and show
-the counters and the attack mix. Open **What this model is good and bad at**. Say the weak
-spots (Web and brute-force, about 58% recall) *before* the teacher asks.
+**1. Dashboard (1 min).** The **Live activity** tab shows what the app has scored so far. Click
+**Score 500 samples** (top row) to fill it: counters, recent alerts, attack mix and severity. Then open
+the **Detector info** tab: model size 74.2 KB, 0.34 ms per flow, 87.8% macro-F1, recall per class and
+the features the model relies on. Say the weak spots (Web and brute-force, about 58% recall) *before*
+the teacher asks; the amber box and the **About this detector** note in the sidebar already say them.
 
-**2. Single prediction (1.5 min).** Click **Malicious sample**, then **Normal sample**. Show
+**2. Single prediction (2 min).** Click **Malicious sample**, then **Normal sample**. Show
 the verdict card, the threat score, the class probabilities and the latency. Switch on
 **Show all 46 features** to show the input. Edit one value and press **Predict** again.
+Then click **Explain prediction**: the window shows the record ID, the actual class, the predicted
+class, confidence, threat score, severity, the real feature values and the features that pushed the
+score up or down. Read the plain-English reason aloud. Say that the contributions add up exactly to the
+model's probability (they are exact for trees), so nothing in it is written by hand.
 
-**3. Bulk CSV (1 min).** Switch on the demo file. Show the validation step, the results
-and **Show threats only**. Download the results CSV. Mention the 5-row template download.
+**3. Bulk CSV (1.5 min).** Switch on the demo file. Show the validation step and the results table
+(**Threats only**). Click a row on its left edge, press **Explain prediction** and show that the window
+names the file and the row number. Pick a row where the actual class differs from the predicted one:
+it is an honest example of an error. Open the **Charts** tab and download the results CSV.
 
 **4. Traffic replay (1.5 min).** Press **Start** at 20 flows per second. Say: "This is what a
-gateway would see: flows arriving one by one." Pause, then Reset.
+gateway would see: flows arriving one by one." Pause, type a flow number in **Explain a flow**
+(it starts on the latest alert) and press **Explain prediction**. Then Reset.
 
-**5. Model comparison (2 min).** This is the research part. Show accuracy against model size
-and against latency. Point out: Random Forest (full) is 36 MB and about 4 ms per flow; the
-small forest is 74 KB and about 0.34 ms with almost the same F1. Gaussian Naive Bayes fails
-(about 48% F1), which is why it is left off the plot. Show per-class recall and a confusion
-matrix.
+**5. Detection logs (1 min).** Every prediction above is stored in SQLite. Search, filter, export.
+Select any row and press **Explain prediction**: the stored feature values are scored again by the same model.
 
-**6. Explainability (1 min).** Click **Malicious sample**. Show the top contributing features
-and walk down the decision path. Mention that the contributions add up exactly to the model's
-probability (they are exact for trees).
-
-**7. Logs (0.5 min).** Every prediction above is stored in SQLite. Search, filter, export.
-
-**8. Data audit (1 min).** Say: "I also checked my own work." Show the four cards (0 overlap,
-0 duplicates, 30/30 metrics reproduced) and then the amber box: one feature, IAT, behaves like a
-capture identifier, so 87.8% probably overstates performance on a new network. Saying this
-yourself, before the teacher finds it, is a strength.
+**6. If asked about the research.** The model comparison, the global feature importance and the data audit are
+not part of the app; they are in the report (`docs/WRITEUP.md`, `docs/AUDIT.md`, `results/`, `docs/figures/`).
+Say: "I also checked my own work": 0 overlap, 0 duplicates, 30/30 metrics reproduced, and one feature,
+IAT, behaves like a capture identifier, so 87.8% probably overstates performance on a new network.
+Saying this yourself, before the teacher finds it, is a strength. If you want to show those pages
+live, they still run: `PYTHONPATH=app streamlit run app/research/data_audit.py` (see `app/research/README.md`).
 
 **Closing line (use this one):** "The 100 KB and 1 ms budgets are met. 99% detection holds for
 flood attacks (DDoS, DoS, Mirai). Overall macro-F1 is 87.8%, because Web and brute-force
@@ -90,8 +92,8 @@ macro-F1 is 87.8%. Web attacks and brute-force are about 58% recall.
 
 **What is the IAT feature and why does it matter?**
 Without it, macro-F1 falls from 87.8% to 66.9%. Its values cluster in three near-constant
-levels that line up with the traffic groups, and the audit (`docs/AUDIT.md`, app page
-**Data audit**) shows that its *fine* values act almost like a capture identifier: coarsening
+levels that line up with the traffic groups, and the audit (`docs/AUDIT.md`; the audit page is kept
+for the report in `app/research/`) shows that its *fine* values act almost like a capture identifier: coarsening
 IAT to its three levels gives the same score as removing it, and 1e4-wide IAT buckets predict the
 34-way label with 77.5% purity (chance 16%). I did not verify why. So the 87.8% probably
 overstates performance on an unseen network; stress tests that hold out whole IAT buckets give
