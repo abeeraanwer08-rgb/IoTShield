@@ -22,7 +22,7 @@ If something looks wrong, refresh the browser. Everything the app needs is in th
 | What | How | Expected |
 |---|---|---|
 | Unit and app tests | `python -m pytest` | 59 passed |
-| Every page opens | The tests drive all 7 pages with Streamlit's `AppTest` | No exceptions |
+| Every page opens | The tests drive all 8 pages with Streamlit's `AppTest` | No exceptions |
 | Single prediction | Single prediction page, click **Malicious sample** | Red card, an attack class, threat score near 1 |
 | Benign flow | Click **Normal sample** | Green "Benign traffic" card |
 | Bulk file | Bulk CSV page, switch on **Use the held-out demo file** | 3,001 flows scored, results table, download works |
@@ -61,6 +61,11 @@ and walk down the decision path. Mention that the contributions add up exactly t
 probability (they are exact for trees).
 
 **7. Logs (0.5 min).** Every prediction above is stored in SQLite. Search, filter, export.
+
+**8. Data audit (1 min).** Say: "I also checked my own work." Show the four cards (0 overlap,
+0 duplicates, 30/30 metrics reproduced) and then the amber box: one feature, IAT, behaves like a
+capture identifier, so 87.8% probably overstates performance on a new network. Saying this
+yourself, before the teacher finds it, is a strength.
 
 **Closing line (use this one):** "The 100 KB and 1 ms budgets are met. 99% detection holds for
 flood attacks (DDoS, DoS, Mirai). Overall macro-F1 is 87.8%, because Web and brute-force
