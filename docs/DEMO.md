@@ -2,6 +2,8 @@
 
 A plain-English guide for a live presentation (about 8–10 minutes).
 
+Slides for recording or presenting: `docs/IoTShield_Demo_Slides.pptx` (14 slides, a speaker script in each slide's notes).
+
 ## 1. Before you present (2 minutes)
 
 1. Start the app.
