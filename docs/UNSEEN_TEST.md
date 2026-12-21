@@ -45,6 +45,23 @@ two weakest classes (about 58 % recall).
 file, upload it, and read **Accuracy vs labels** (about 93 % for the default model on this small subset; the false-alarm
 share is noisy with only 150 benign flows). You can then pick any row and press **Explain row N**.
 
+## Blind test: upload a file, then check against the answer key
+
+For a test where you do not see the labels first, use the pair in `data/demo/`:
+
+| File | What it holds |
+|---|---|
+| `unseen_blind.csv` | 1,200 unseen flows (200 each of Benign, DDoS, DoS, Recon, Spoofing, Mirai), 46 feature columns only, shuffled |
+| `unseen_blind_key.csv` | The answers: row number, true label, class, is_malicious. Open it only after you have the app's result |
+
+1. Open **Bulk CSV**, switch off the demo file and upload `unseen_blind.csv`.
+2. Note the verdict and attack class of each row.
+3. Compare with `unseen_blind_key.csv` (row 1 of the key is row 1 of the upload).
+
+For the default model on this file: accuracy 92.9 % over the six classes, 96.6 % of malicious flows flagged, 11.5 %
+of benign flows flagged. None of these rows are in the 150k development sample, the demo hold-out or
+`unseen_flows.csv`, and there are no duplicates. They can be rebuilt with `python scripts/make_blind_unseen.py MIRROR_ZIP`.
+
 ## What this does not show
 
 * The rows come from the **same recording campaign** as the training data. Near-identical flows from the same
