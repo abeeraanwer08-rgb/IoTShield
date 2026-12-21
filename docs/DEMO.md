@@ -2,7 +2,7 @@
 
 A plain-English guide for a live presentation (about 8–10 minutes).
 
-Slides for recording or presenting: `docs/IoTShield_Demo_Slides.pptx` (10 slides for a 10-minute talk, a speaker script in each slide's notes, with the demo video on slide 7). The same video is `docs/IoTShield_Demo_Video.mp4` (about 115 seconds, no sound, captions on screen; Bulk CSV shows a real file upload).
+Presentation slides about the project: `docs/IoTShield_Presentation.pptx` (12 slides for about 10 minutes, a speaker script in each slide's notes, with the demo video as the last slide). The same video is `docs/IoTShield_Demo_Video.mp4` (about 115 seconds, no sound, captions on screen; Bulk CSV shows a real file upload).
 
 ## 1. Before you present (2 minutes)
 
