@@ -62,6 +62,10 @@ For the default model on this file: accuracy 92.9 % over the six classes, 96.6 %
 of benign flows flagged. None of these rows are in the 150k development sample, the demo hold-out or
 `unseen_flows.csv`, and there are no duplicates. They can be rebuilt with `python scripts/make_blind_unseen.py MIRROR_ZIP`.
 
+## A second labelled file to try
+
+`data/demo/unseen_set2.csv` has 1,500 more unseen flows (250 each of Benign, DDoS, DoS, Recon, Spoofing, Mirai) with the true labels in the last three columns, so the Bulk CSV page shows the accuracy by itself. No row is in the 150k sample, the demo hold-out, `unseen_flows.csv` or `unseen_blind.csv`, and there are no duplicates. Rebuild it with `python scripts/make_blind_unseen.py MIRROR_ZIP --name unseen_set2 --labelled --per-class 250 --seed 29`.
+
 ## What this does not show
 
 * The rows come from the **same recording campaign** as the training data. Near-identical flows from the same
