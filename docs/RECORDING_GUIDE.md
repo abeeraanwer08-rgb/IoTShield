@@ -39,12 +39,19 @@ Speak slowly. Move the mouse slowly and pause for two seconds after each click s
 | 0:30 | Click the **Detector info** tab | "The model is 74 KB, takes 0.34 milliseconds per flow, and the macro-F1 is 87.8 percent." |
 | 0:45 | **Single prediction**: click **Malicious sample** | "Here is one attack flow. The card is red, it shows the attack class and a threat score near 1. The chart shows the class probabilities." |
 | 1:05 | Click **Normal sample**, then **Malicious sample**, then **Explain prediction** | "A normal flow gives a green card. Explain shows which features pushed the score." Close the window. |
-| 1:30 | **Bulk CSV**: click **Upload**, choose `unseen_flows.csv` | "Now a real file. These are 900 flows the model never saw. The app checks the columns, scores each row and shows the accuracy against the labels, about 93 percent." |
+| 1:30 | **Bulk CSV**: click **Upload**. A **File Explorer** window opens. Go to the `data\demo` folder, choose `unseen_flows.csv`, click **Open**. | "Now a real file from my computer. These are 900 flows the model never saw. The app checks the columns, scores each row and compares with the labels in the file." Then point at the tiles: "745 flagged as threats, and the accuracy against the labels is 93.33 percent." |
 | 2:00 | **Traffic replay**: press **Start**, wait about 8 seconds, then **Pause** | "This is like a gateway: flows arrive one by one and alerts appear live." |
 | 2:20 | **Detection logs** | "Every prediction is saved. I can search, filter and export it." |
 | 2:30 | Back to Dashboard or stop | "Thank you." |
 
 If something fails, do not panic. Say "let me refresh" and press F5. Pages reload without losing the model.
+
+### About the file you upload
+
+- `unseen_flows.csv` has 900 flows (150 each of Benign, DDoS, DoS, Recon, Spoofing, Mirai) that were not in the 150,000 training sample. It has the true labels, so the app can show the accuracy (93.33 percent).
+- `unseen_blind.csv` (1,200 flows) has no labels. If you upload it, the app scores it, and you compare with `unseen_blind_key.csv` afterwards. Use it if you want to show a blind test.
+- Say honestly: the rows are new to the model but come from the same recording as the training data, so this is not a test on another network. Also, about 12 percent of benign flows were flagged by mistake (false alarms).
+- The slide "Result of the file I uploaded" shows this result with a screenshot.
 
 ## 4. Check the video
 
