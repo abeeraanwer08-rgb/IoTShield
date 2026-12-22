@@ -2,7 +2,7 @@
 
 A plain-English guide for a live presentation (about 8–10 minutes).
 
-Presentation slides about the project: `docs/IoTShield_Presentation.pptx` (28 slides: 14 core + 14 explainer slides, about 20 minutes in full, plain Cambria style, a speaker script in each slide's notes, with the demo video as the last slide). The same video is `docs/IoTShield_Demo_Video.mp4` (about 115 seconds, no sound, captions on screen; Bulk CSV shows a real file upload).
+Presentation slides about the project: `docs/IoTShield_Final_Presentation.pptx` (29 slides: training pipeline, one slide for each of the six models, final comparison, prediction pipeline, app screenshots, tests, limits, demo video on slide 28 and a technical appendix on slide 29; about 20 minutes in full, plain Cambria style, a speaker script and Roman Urdu explanation in each slide's notes). The same video is `docs/IoTShield_Demo_Video.mp4` (about 115 seconds, no sound, captions on screen; Bulk CSV shows a real file upload).
 
 ## 1. Before you present (2 minutes)
 

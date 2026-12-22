@@ -59,7 +59,7 @@ Play the whole file once. Check: the voice is clear, text on screen is readable,
 
 ## 5. Put it in the slides
 
-1. Open `IoTShield_Presentation.pptx` and go to the last slide ("Video of the app").
+1. Open `IoTShield_Final_Presentation.pptx` and go to slide 28 ("Video of the app"). Slide 29 is only the technical appendix.
 2. Delete the old video (click it, press Delete).
 3. Insert, Video, This Device, choose your MP4.
 4. Resize it to fit, then in the Playback tab choose Start: On Click.
